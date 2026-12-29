@@ -126,20 +126,129 @@
 
 <body>
 
-<header>
-    <p class="brand">EDGEFX | AIPA PRACTICALS</p>
-
-    <h1>Session 01 - Dataset Creation Studio</h1>
-    <a class="dashboard-shortcut" href="/dashboard/">← Back to Dashboard</a>
-
-    <p>VisionFX | Exercises 11-12 | 6 Hours | LO1</p>
+<header class="session-header">
+    <div class="session-header-top">
+        <p class="brand">EDGEFX | AIPA PRACTICALS</p>
+        <a class="dashboard-shortcut" href="/dashboard/">← Dashboard</a>
+    </div>
+    <p class="session-eyebrow">SESSION 01 <span>·</span> LEARNING OUTCOME 1</p>
+    <h1>Dataset Creation Studio</h1>
+    <p class="session-summary">VisionFX <span>·</span> Exercises 11–12 <span>·</span> 6 practical hours</p>
 </header>
+
+<nav class="workflow-nav" aria-label="Session workflow">
+    <a href="#dataset-management"><span>01</span> Set up dataset</a>
+    <a href="#camera-section"><span>02</span> Capture images</a>
+    <a href="#gallery-section"><span>03</span> Review gallery</a>
+    <a href="#annotation-section"><span>04</span> Add labels</a>
+    <a href="#dataset-export"><span>05</span> Export ZIP</a>
+</nav>
 
 <main>
 
+    <!-- DATASET MANAGEMENT -->
+
+    <section class="card" id="dataset-management">
+
+        <h2>Dataset Management</h2>
+
+        <p class="description">
+            Create datasets and organise images into classes.
+        </p>
+
+        <form id="dataset-form">
+
+            <label for="dataset-name">
+                Dataset Name
+            </label>
+
+            <div class="input-group">
+
+                <input id="dataset-name"
+                       type="text"
+                       maxlength="64"
+                       placeholder="Example: parts_dataset"
+                       required>
+
+                <button id="create-dataset-btn"
+                        type="submit">
+                    Create Dataset
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="dataset-message"
+           class="message"
+           role="status"></p>
+
+        <label for="dataset-select">
+            Active Dataset
+        </label>
+
+        <select id="dataset-select">
+            <option value="">Select dataset</option>
+        </select>
+
+        <form id="class-form">
+
+            <label for="class-name">
+                Class Name
+            </label>
+
+            <div class="input-group">
+
+                <input id="class-name"
+                       type="text"
+                       maxlength="64"
+                       placeholder="Example: good_part"
+                       required>
+
+                <button id="add-class-btn"
+                        type="submit">
+                    Add Class
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="class-message"
+           class="message"
+           role="status"></p>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <span>Total Classes</span>
+                <h2 id="total-classes">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Total Images</span>
+                <h2 id="total-images">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Target Images</span>
+                <h2 id="target-images">0</h2>
+            </div>
+
+        </div>
+
+        <h3>Dataset Classes</h3>
+
+        <div id="class-list">
+            Select a dataset to view classes.
+        </div>
+
+    </section>
+
+
     <!-- CAMERA -->
 
-    <section class="card">
+    <section class="card" id="camera-section">
 
         <div class="section-heading">
             <h2>Image Capture Studio</h2>
@@ -264,109 +373,9 @@
     </section>
 
 
-    <!-- DATASET MANAGEMENT -->
-
-    <section class="card">
-
-        <h2>Dataset Management</h2>
-
-        <p class="description">
-            Create datasets and organise images into classes.
-        </p>
-
-        <form id="dataset-form">
-
-            <label for="dataset-name">
-                Dataset Name
-            </label>
-
-            <div class="input-group">
-
-                <input id="dataset-name"
-                       type="text"
-                       maxlength="64"
-                       placeholder="Example: parts_dataset"
-                       required>
-
-                <button id="create-dataset-btn"
-                        type="submit">
-                    Create Dataset
-                </button>
-
-            </div>
-
-        </form>
-
-        <p id="dataset-message"
-           class="message"
-           role="status"></p>
-
-        <label for="dataset-select">
-            Active Dataset
-        </label>
-
-        <select id="dataset-select">
-            <option value="">Select dataset</option>
-        </select>
-
-        <form id="class-form">
-
-            <label for="class-name">
-                Class Name
-            </label>
-
-            <div class="input-group">
-
-                <input id="class-name"
-                       type="text"
-                       maxlength="64"
-                       placeholder="Example: good_part"
-                       required>
-
-                <button id="add-class-btn"
-                        type="submit">
-                    Add Class
-                </button>
-
-            </div>
-
-        </form>
-
-        <p id="class-message"
-           class="message"
-           role="status"></p>
-
-        <div class="stats-grid">
-
-            <div class="stat-card">
-                <span>Total Classes</span>
-                <h2 id="total-classes">0</h2>
-            </div>
-
-            <div class="stat-card">
-                <span>Total Images</span>
-                <h2 id="total-images">0</h2>
-            </div>
-
-            <div class="stat-card">
-                <span>Target Images</span>
-                <h2 id="target-images">0</h2>
-            </div>
-
-        </div>
-
-        <h3>Dataset Classes</h3>
-
-        <div id="class-list">
-            Select a dataset to view classes.
-        </div>
-
-    </section>
-
-
     <!-- IMAGE GALLERY -->
 
-    <section class="card">
+    <section class="card" id="gallery-section">
 
         <div class="section-heading">
 
@@ -534,8 +543,12 @@
 
 <script src="{{ url_for('static', filename='export.js') }}">
 </script>
+<script src="{{ url_for('static', filename='workflow.js') }}">
+</script>
 
 
 </body>
 
 </html>
+
+\n

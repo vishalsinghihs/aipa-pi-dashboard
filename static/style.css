@@ -406,16 +406,197 @@ footer {
 }
 
 .dashboard-shortcut {
-  position: fixed;
-  top: 14px;
-  right: 16px;
-  z-index: 20;
-  padding: 8px 12px;
-  border: 1px solid #b8dfc3;
-  border-radius: 20px;
-  background: #e9f7ed;
-  color: #256b50;
-  font: 600 12px "Segoe UI", Arial, sans-serif;
-  text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 160ms ease, transform 160ms ease;
 }
-.dashboard-shortcut:hover { background: #d7efde; }
+
+.dashboard-shortcut:hover {
+    background: rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px);
+}
+
+.session-header {
+    max-width: 1200px;
+    margin: 22px auto 0;
+    padding: 28px clamp(20px, 4vw, 44px) 34px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    background: linear-gradient(125deg, #123044 0%, #145b65 62%, #217b73 100%);
+    box-shadow: 0 16px 38px rgba(18, 48, 68, 0.16);
+}
+
+.session-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.session-header .brand {
+    margin: 0;
+    color: #d5f2eb;
+    font-size: 12px;
+}
+
+.session-header .session-eyebrow {
+    margin: 28px 0 8px;
+    color: #a9eee0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+
+.session-eyebrow span,
+.session-summary span {
+    color: #8ce0d1;
+}
+
+.session-header h1 {
+    margin: 0;
+    font-size: clamp(27px, 4vw, 40px);
+    letter-spacing: -0.8px;
+}
+
+.session-header .session-summary {
+    margin: 12px 0 0;
+    color: #d1e9e6;
+    font-size: 14px;
+}
+
+.workflow-nav {
+    position: sticky;
+    top: 10px;
+    z-index: 10;
+    display: flex;
+    width: min(1200px, calc(100% - 32px));
+    gap: 8px;
+    margin: 14px auto 0;
+    padding: 8px;
+    overflow-x: auto;
+    border: 1px solid #dce7e9;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 8px 24px rgba(24, 55, 65, 0.1);
+    scrollbar-width: thin;
+    backdrop-filter: blur(12px);
+}
+
+.workflow-nav a {
+    display: inline-flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #45606b;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.workflow-nav a span {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: #e9f3f2;
+    color: #26756e;
+    font-size: 11px;
+}
+
+.workflow-nav a:hover,
+.workflow-nav a[aria-current="step"] {
+    border-color: #c7e7e0;
+    background: #eaf8f4;
+    color: #155e59;
+}
+
+.workflow-nav a[aria-current="step"] span {
+    background: #198477;
+    color: #fff;
+}
+
+main {
+    padding-top: 18px;
+}
+
+.card {
+    scroll-margin-top: 82px;
+    border-color: #dce7eb;
+    box-shadow: 0 8px 24px rgba(22, 52, 64, 0.055);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.card:target {
+    border-color: #75c8ba;
+    box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.1), 0 10px 26px rgba(22, 52, 64, 0.07);
+}
+
+button,
+input,
+select,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+    outline: 3px solid #66cbb7;
+    outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+    .session-header {
+        margin: 10px 10px 0;
+        padding: 20px;
+        border-radius: 16px;
+    }
+
+    .session-header .session-eyebrow {
+        margin-top: 22px;
+    }
+
+    .workflow-nav {
+        top: 6px;
+        width: calc(100% - 20px);
+        margin-top: 10px;
+    }
+
+    .workflow-nav a {
+        min-height: 40px;
+        padding: 7px 10px;
+        font-size: 12px;
+    }
+
+    main {
+        padding-top: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
