@@ -36,6 +36,7 @@ import cv2
 
 
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 from dashboard_routes import dashboard_bp
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(review_bp)
