@@ -26,16 +26,22 @@ if [ "${#APP_PIDS[@]}" -gt 0 ]; then
     fi
 fi
 
+# Clear any older Flask process on this app's port, including one started
+# manually with a relative app.py path that pgrep above cannot identify.
+if command -v fuser >/dev/null 2>&1; then
+    fuser -k 8101/tcp >/dev/null 2>&1 || true
+fi
+
 nohup "$PYTHON" "$APP_DIR/app.py" >> "$APP_DIR/flask.log" 2>&1 &
 for attempt in {1..30}; do
-    if "$PYTHON" -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8101/dashboard/", timeout=1)' >/dev/null 2>&1; then
+    if "$PYTHON" -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8101/dashboard/", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/2", timeout=1)' >/dev/null 2>&1; then
         break
     fi
     sleep 1
 done
 
-if ! "$PYTHON" -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8101/dashboard/", timeout=1)' >/dev/null 2>&1; then
-    echo "Flask did not start. Check $APP_DIR/flask.log" >&2
+if ! "$PYTHON" -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8101/dashboard/", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/2", timeout=1)' >/dev/null 2>&1; then
+    echo "Flask did not start with the Session 02 route. Check $APP_DIR/flask.log" >&2
     exit 1
 fi
 
