@@ -1,0 +1,2 @@
+damaged_class
+good_class
