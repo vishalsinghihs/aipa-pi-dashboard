@@ -38,7 +38,7 @@ function render(){
   const kit=kitFilter.value;
   const visible=sessions.map((session,index)=>({...session,number:index+1})).filter(session=>{
     const matchesText=`${session.title} ${session.description} ${session.kit}`.toLowerCase().includes(query);
-    const matchesKit=kit==='all'||(kit==='both'?session.kit.includes('+'):session.kit===kit);
+    const matchesKit=kit==='all'||(kit==='both'?session.kit.includes('+'):session.kit.includes(kit));
     return matchesText&&matchesKit;
   });
   list.replaceChildren();
@@ -62,6 +62,18 @@ search.addEventListener('input',render);
 kitFilter.addEventListener('change',render);
 document.querySelector('#closeDialog').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+document.querySelector('#clearFilters').addEventListener('click',()=>{
+  search.value='';
+  kitFilter.value='all';
+  render();
+  search.focus();
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){
+    event.preventDefault();
+    search.focus();
+  }
+});
 render();
 
 document.querySelector("#dashboardBack").addEventListener("click", () => {

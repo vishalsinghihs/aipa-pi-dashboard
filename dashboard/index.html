@@ -1,42 +1,85 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6f3">
-  <title>ITI IIoT | Practical Sessions</title>
+  <meta name="theme-color" content="#f3f6f2">
+  <meta name="description" content="Browse the AIPA practical training sessions for VisionFX and LineFX.">
+  <title>AIPA | Practical Sessions</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <main class="page-shell">
+  <div class="site-shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-icon">I</span><div><strong>ITI IIoT</strong><small>PRACTICAL SESSION DASHBOARD</small></div></div>
-      
-      <div class="dashboard-actions">
-        <button id="dashboardBack" type="button">← Back</button>
-        <a class="dashboard-exit" href="/">Exit</a>
-      </div>\n      <span class="offline-label"><i></i> SESSION LIST</span>
+      <a class="brand" href="/dashboard/" aria-label="AIPA session dashboard">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-copy"><strong>AIPA <small>LAB</small></strong><span>PRACTICAL SESSION DASHBOARD</span></span>
+      </a>
+      <div class="topbar-tools">
+        <span class="online-pill"><i></i> LOCAL FLASK APP</span>
+        <button id="dashboardBack" class="nav-button" type="button"><span aria-hidden="true">←</span> Back</button>
+        <a class="nav-button exit-button" href="/">Exit <span aria-hidden="true">↗</span></a>
+      </div>
     </header>
-    <section class="intro">
-      <div class="intro-copy"><p class="eyebrow">VISIONFX <span>+</span> LINEFX</p><h1>Practical sessions</h1><p class="subtitle">A simple view of the AI programming sessions that use the training kits.</p></div>
-      <div class="count-card"><strong>15</strong><span>SESSIONS</span></div>
-    </section>
-    <section class="list-panel" aria-label="Practical sessions">
-      <div class="list-head"><div><h2>Sessions</h2><p id="resultCount">Showing all 15 sessions</p></div><div class="filters"><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search sessions…" aria-label="Search sessions"></label><select id="kitFilter" aria-label="Filter by kit"><option value="all">All kits</option><option value="VisionFX">VisionFX</option><option value="LineFX">LineFX</option><option value="both">VisionFX + LineFX</option></select></div></div>
-      <div class="column-head"><span>SESSION</span><span>KIT</span><span></span></div>
-      <div id="sessionList" class="session-list"></div>
-      <div id="emptyState" class="empty-state" hidden>No sessions match your search.</div>
-    </section>
-    <footer>AI PROGRAMMING ASSISTANT <span>·</span> TRAINING SESSION LIST</footer>
-  </main>
+
+    <main>
+      <section class="hero" aria-labelledby="pageTitle">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> VISIONFX <b>+</b> LINEFX <span class="eyebrow-tail">· HANDS-ON LEARNING</span></p>
+          <h1 id="pageTitle">Practical<br><em>sessions.</em></h1>
+          <p class="hero-description">Pick a session to see its brief and open the guided demo. Session 1 launches the Dataset Creation Studio.</p>
+          <div class="hero-tags"><span>AI PROGRAMMING ASSISTANT</span><span>ITI IIoT</span><span>15 SESSIONS</span></div>
+        </div>
+        <div class="hero-art" aria-label="Fifteen practical kit sessions">
+          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-stat"><strong>15</strong><span>SESSIONS<br>READY</span></div>
+          <div class="art-chip chip-vision"><span class="chip-dot"></span> VISIONFX</div>
+          <div class="art-chip chip-line"><span class="chip-dot"></span> LINEFX</div>
+          <div class="art-caption">LEARN · BUILD · INSPECT</div>
+        </div>
+      </section>
+
+      <section class="library" aria-labelledby="sessionsHeading">
+        <div class="library-heading">
+          <div>
+            <p class="section-kicker">SESSION CATALOG <span> / </span> CORE PRACTICALS</p>
+            <h2 id="sessionsHeading">Choose a session</h2>
+          </div>
+          <p id="resultCount" class="result-count" aria-live="polite">Showing all 15 sessions</p>
+        </div>
+
+        <div class="filter-bar">
+          <label class="search-field">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Find a session or topic…" aria-label="Search sessions">
+            <kbd>/</kbd>
+          </label>
+          <label class="kit-filter"><span>SHOW</span><select id="kitFilter" aria-label="Filter by training kit">
+            <option value="all">All kits</option><option value="VisionFX">VisionFX</option><option value="LineFX">LineFX</option><option value="both">VisionFX + LineFX</option>
+          </select></label>
+        </div>
+
+        <div id="sessionList" class="session-grid" aria-label="Sessions"></div>
+        <div id="emptyState" class="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">⌕</span>
+          <strong>No sessions found</strong>
+          <p>Try another search or clear the kit filter.</p>
+          <button id="clearFilters" type="button">Show all sessions</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><span>AIPA <b>·</b> PRACTICAL SESSION DASHBOARD</span><span>BUILT FOR HANDS-ON LEARNING <i>●</i></span></footer>
+  </div>
+
   <dialog id="sessionDialog" class="detail-dialog" aria-labelledby="detailTitle">
-    <div class="dialog-top"><span id="detailNumber" class="dialog-number"></span><button id="closeDialog" type="button" class="close-button" aria-label="Close session details">×</button></div>
+    <div class="dialog-head"><span id="detailNumber" class="dialog-number"></span><button id="closeDialog" class="close-button" type="button" aria-label="Close session details">×</button></div>
+    <p class="dialog-kicker">SESSION BRIEF</p>
     <h2 id="detailTitle"></h2>
     <p id="detailDescription" class="detail-description"></p>
     <div class="kit-line"><span>TRAINING KIT</span><strong id="detailKit"></strong></div>
     <a id="demoLink" class="demo-link" href="demo.html?session=1">Open session demo <span aria-hidden="true">↗</span></a>
-    <div class="click-note">SESSION DETAILS</div>
   </dialog>
 </body>
 </html>
