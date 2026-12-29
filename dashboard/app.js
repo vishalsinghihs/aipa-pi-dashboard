@@ -22,8 +22,12 @@ const resultCount = document.querySelector('#resultCount');
 const emptyState = document.querySelector('#emptyState');
 const dialog = document.querySelector('#sessionDialog');
 function openSession(session){
-  if (session.number === 1) {
-    window.location.href = "/";
+  const sessionRoutes = {
+    1: "/",
+    2: "/session/2"
+  };
+  if (sessionRoutes[session.number]) {
+    window.location.href = sessionRoutes[session.number];
     return;
   }
   document.querySelector('#detailNumber').textContent=`SESSION ${String(session.number).padStart(2,'0')}`;

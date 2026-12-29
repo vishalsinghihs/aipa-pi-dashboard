@@ -13,6 +13,7 @@ from services.camera import camera_service
 from services.validation import review_bp
 
 from services.exporter import export_bp
+from services.workstation import workstation_bp
 
 from services.dataset import (
     create_dataset,
@@ -41,6 +42,7 @@ from dashboard_routes import dashboard_bp
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(review_bp)
 app.register_blueprint(export_bp)
+app.register_blueprint(workstation_bp)
 
 
 BASE_DIR = Path(__file__).resolve().parent
