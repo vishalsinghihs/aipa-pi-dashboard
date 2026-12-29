@@ -1575,6 +1575,130 @@ function verifyFirmware() {
 }
 
 
+async function loadGoldenImages() {
+
+    const button = $("golden-image-scan");
+    button.disabled = true;
+
+    try {
+
+        const data = await requestAPI(
+            "/api/session/2/golden-image"
+        );
+
+        const select = $("golden-image-file");
+        select.replaceChildren(
+            new Option("Select an image file", "")
+        );
+
+        (data.files || []).forEach(file => {
+
+            const sizeMiB = (file.size_bytes / (1024 ** 2)).toFixed(1);
+
+            select.add(
+                new Option(
+                    `${file.filename} (${sizeMiB} MiB)`,
+                    file.filename
+                )
+            );
+
+        });
+
+        $("golden-image-directory").textContent = data.directory;
+
+        setStatus(
+            "golden-image-status",
+            data.files.length
+                ? `${data.files.length} image file(s) found. Enter the approved version and checksum.`
+                : "No image files found. Copy the trainer-approved image into the configured folder first.",
+            data.files.length ? "success" : "warning"
+        );
+
+    } catch (error) {
+
+        setStatus(
+            "golden-image-status",
+            "Could not list image files: " + error.message,
+            "error"
+        );
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+async function verifyGoldenImage() {
+
+    const filename = $("golden-image-file").value;
+    const version = $("golden-image-version").value.trim();
+    const sha256 = $("golden-image-sha256").value.trim();
+
+    if (!filename || !version || !/^[a-f0-9]{64}$/i.test(sha256)) {
+
+        setStatus(
+            "golden-image-status",
+            "Select an image and enter the approved version and 64-character SHA-256 checksum.",
+            "warning"
+        );
+
+        return;
+
+    }
+
+    await perform(
+
+        "golden-image-verify",
+
+        "golden-image-status",
+
+        "Golden Image Verification",
+
+        async () => {
+
+            const data = await requestAPI(
+                "/api/session/2/golden-image",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ filename, version, sha256 })
+                }
+            );
+
+            const status = data.verified ? "Verified" : "Review";
+            const evidence =
+                `Version ${data.version}; file ${data.filename}; `
+                + `SHA-256 ${data.actual_sha256}; `
+                + `size ${data.size_bytes} bytes`;
+
+            record("Golden Image Verification", status, evidence);
+
+            const badge = $("golden-image-badge");
+            badge.textContent = data.verified
+                ? "Checksum Verified"
+                : "Mismatch - Review Required";
+            badge.className = data.verified
+                ? "verified-badge"
+                : "pending-badge";
+
+            setStatus(
+                "golden-image-status",
+                data.message + ` Actual SHA-256: ${data.actual_sha256}`,
+                data.verified ? "success" : "warning"
+            );
+
+        }
+
+    );
+
+}
+
+
 // ==========================================
 // REPORT
 // ==========================================
@@ -1834,6 +1958,10 @@ $("serial-scan").onclick = scanSerial;
 
 $("firmware-verify").onclick = verifyFirmware;
 
+$("golden-image-scan").onclick = loadGoldenImages;
+
+$("golden-image-verify").onclick = verifyGoldenImage;
+
 $("report-refresh").onclick = refreshReport;
 
 $("report-export").onclick = exportReport;
@@ -1883,6 +2011,29 @@ $("speaker-confirm").onchange = () => {
     );
 
 };
+
+
+[
+    "golden-image-file",
+    "golden-image-version",
+    "golden-image-sha256"
+].forEach(id => {
+
+    $(id).addEventListener("input", () => {
+
+        record(
+            "Golden Image Verification",
+            "Pending",
+            "Verification inputs changed; verify the image again"
+        );
+
+        const badge = $("golden-image-badge");
+        badge.textContent = "Pending Verification";
+        badge.className = "pending-badge";
+
+    });
+
+});
 
 
 $("ssh-ip").oninput = () => {
@@ -1953,3 +2104,5 @@ $("ssh-ip").oninput = () => {
 
 
 refreshReport();
+
+loadGoldenImages();

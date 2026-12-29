@@ -2,3 +2,5 @@ Flask
 opencv-python
 numpy
 pyserial
+pandas
+scikit-learn

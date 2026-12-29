@@ -1,4 +1,6 @@
+import hashlib
 import os
+import re
 import shutil
 import time
 import threading
@@ -7,7 +9,7 @@ from pathlib import Path
 
 import cv2
 
-from flask import jsonify
+from flask import jsonify, request
 
 from services.camera import camera_service
 
@@ -18,6 +20,13 @@ MODEL_PATH = Path(
     os.getenv(
         "AIPA_MODEL_PATH",
         str(BASE_DIR / "models" / "yolo11n.pt")
+    )
+).expanduser().resolve()
+
+GOLDEN_IMAGE_DIR = Path(
+    os.getenv(
+        "AIPA_GOLDEN_IMAGE_DIR",
+        str(BASE_DIR / "golden_images")
     )
 ).expanduser().resolve()
 
@@ -225,6 +234,142 @@ def register_extra_routes(bp):
                 "message": str(error)
 
             }), 400
+
+
+    @bp.route(
+        "/api/session/2/golden-image",
+        methods=["GET", "POST"]
+    )
+    def golden_image_verification():
+
+        if request.method == "GET":
+
+            files = []
+
+            if GOLDEN_IMAGE_DIR.is_dir():
+
+                for candidate in sorted(
+                    GOLDEN_IMAGE_DIR.iterdir(),
+                    key=lambda path: path.name.lower()
+                ):
+
+                    if candidate.name.startswith("."):
+
+                        continue
+
+                    if candidate.is_symlink() or not candidate.is_file():
+
+                        continue
+
+                    try:
+
+                        files.append({
+                            "filename": candidate.name,
+                            "size_bytes": candidate.stat().st_size
+                        })
+
+                    except OSError:
+
+                        continue
+
+            return jsonify({
+                "success": True,
+                "directory": str(GOLDEN_IMAGE_DIR),
+                "files": files
+            })
+
+        payload = request.get_json(silent=True) or {}
+
+        if not isinstance(payload, dict):
+
+            return jsonify({
+                "success": False,
+                "message": "Verification details must be sent as an object."
+            }), 400
+
+        filename = str(payload.get("filename", "")).strip()
+        image_version = str(payload.get("version", "")).strip()
+        expected_sha256 = str(payload.get("sha256", "")).strip().lower()
+
+        if (
+            not filename
+            or filename in {".", ".."}
+            or "\x00" in filename
+            or "/" in filename
+            or "\\" in filename
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "Select an image file from the configured folder."
+            }), 400
+
+        if not image_version or len(image_version) > 100:
+
+            return jsonify({
+                "success": False,
+                "message": "Enter the trainer-approved image version."
+            }), 400
+
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+
+            return jsonify({
+                "success": False,
+                "message": "Enter the approved 64-character SHA-256 checksum."
+            }), 400
+
+        candidate = GOLDEN_IMAGE_DIR / filename
+
+        if (
+            not GOLDEN_IMAGE_DIR.is_dir()
+            or candidate.is_symlink()
+            or not candidate.is_file()
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "That image file is not available in the configured folder."
+            }), 404
+
+        digest = hashlib.sha256()
+
+        try:
+
+            with candidate.open("rb") as image_file:
+
+                for chunk in iter(
+                    lambda: image_file.read(4 * 1024 * 1024),
+                    b""
+                ):
+
+                    digest.update(chunk)
+
+            actual_sha256 = digest.hexdigest()
+            image_size = candidate.stat().st_size
+
+        except OSError:
+
+            return jsonify({
+                "success": False,
+                "message": "The image file could not be read. Check its permissions and try again."
+            }), 500
+
+        verified = actual_sha256 == expected_sha256
+
+        return jsonify({
+            "success": True,
+            "verified": verified,
+            "filename": filename,
+            "version": image_version,
+            "expected_sha256": expected_sha256,
+            "actual_sha256": actual_sha256,
+            "size_bytes": image_size,
+            "message": (
+                "Image checksum matches the approved reference."
+                if verified
+                else "Image checksum does not match. Trainer review is required."
+            )
+        })
 
 
     @bp.route("/api/session/2/model-status")
