@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AIPA | Session 02</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='session02.css') }}?v=5">
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <p>EDGEFX | AIPA PRACTICALS</p>
+
+        <h1>Session 02 - AI Workstation Setup</h1>
+
+        <span>
+            VisionFX | Exercises 16-18 | 10 Hours | LO1
+        </span>
+
+    </div>
+
+    <a href="/dashboard/" class="back-btn">
+        Back to Dashboard
+    </a>
+
+</header>
+
+<main>
+
+    <!-- WORKSTATION -->
+
+    <section class="card">
+
+        <div class="section-header">
+
+            <div>
+
+                <h2>Workstation Verification</h2>
+
+                <p>
+                    Verify the hardware and software
+                    environment required for AI development.
+                </p>
+
+            </div>
+
+            <button id="scan-btn">
+                Run System Check
+            </button>
+
+        </div>
+
+        <div id="scan-status" class="status-message">
+            System check not started.
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat">
+                <span>Software Checked</span>
+                <h2 id="total-software">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>Installed</span>
+                <h2 id="installed-count">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>Not Installed</span>
+                <h2 id="missing-count">--</h2>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SYSTEM INFORMATION -->
+
+    <section class="card">
+
+        <h2>System Information</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+                <tbody id="system-table">
+                    <tr>
+                        <td colspan="2">
+                            Run the system check.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- SOFTWARE -->
+
+    <section class="card">
+
+        <h2>Software Verification</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Software</th>
+                        <th>Version</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="software-table">
+                    <tr>
+                        <td colspan="3">
+                            Software not checked.
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="section-header">
+
+            <h3>IDE Verification</h3>
+
+            <button id="ide-btn">
+                Detect IDEs
+            </button>
+
+        </div>
+
+        <div id="ide-status" class="status-message">
+            IDE verification pending.
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>IDE / Development Tool</th>
+                        <th>Detected Path</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="ide-table">
+                    <tr>
+                        <td colspan="3">
+                            No detection performed.
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- STORAGE -->
+
+    <section class="card">
+
+        <div class="section-header">
+
+            <h2>Storage Device Verification</h2>
+
+            <button id="storage-btn">
+                Scan Storage Devices
+            </button>
+
+        </div>
+
+        <div id="storage-status" class="status-message">
+            Storage not checked.
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat">
+                <span>Physical Devices</span>
+                <h2 id="storage-count">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>USB Devices</span>
+                <h2 id="usb-count">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>Detected Volumes</span>
+                <h2 id="volume-count">--</h2>
+            </div>
+
+        </div>
+
+        <h3>Connected Storage Devices</h3>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Device</th>
+                        <th>Disk Path</th>
+                        <th>Connection</th>
+                        <th>Capacity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="storage-table">
+                    <tr>
+                        <td colspan="5">No scan performed.</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <h3>Volume and Filesystem Information</h3>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Drive / Partition</th>
+                        <th>Volume Label</th>
+                        <th>Filesystem</th>
+                        <th>Capacity</th>
+                        <th>Available</th>
+                    </tr>
+                </thead>
+
+                <tbody id="volume-table">
+                    <tr>
+                        <td colspan="5">No scan performed.</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <h3>Storage Preparation Record</h3>
+
+        <div class="instruction-box">
+
+            <p class="warning">
+
+                Format only approved spare external storage
+                under trainer supervision. Never format
+                the system disk.
+
+            </p>
+
+            <label for="prepared-label">
+                External storage device / label
+            </label>
+
+            <input id="prepared-label"
+                   placeholder="Enter the prepared device label">
+
+            <label class="check-label">
+
+                <input type="checkbox" id="storage-prepared">
+
+                External storage formatted, labelled
+                and verified under trainer supervision.
+
+            </label>
+
+        </div>
+
+    </section>
+
+
+    <!-- NETWORK -->
+
+    <section class="card">
+
+        <div class="section-header">
+
+            <h2>Network Verification</h2>
+
+            <button id="network-btn">
+                Check Network
+            </button>
+
+        </div>
+
+        <div id="network-status" class="status-message">
+            Network not checked.
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat">
+                <span>Network Interfaces</span>
+                <h2 id="network-count">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>IPv4 Addresses</span>
+                <h2 id="address-count">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>Hostname</span>
+                <h2 id="network-hostname">--</h2>
+            </div>
+
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Interface</th>
+                        <th>IPv4 Address</th>
+                        <th>Subnet Prefix</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="network-table">
+                    <tr>
+                        <td colspan="4">No check performed.</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- SSH -->
+
+    <section class="card">
+
+        <h2>VisionFX SSH Connectivity Test</h2>
+
+        <div class="form-grid">
+
+            <div>
+
+                <label for="ssh-ip">
+                    VisionFX IP Address
+                </label>
+
+                <input id="ssh-ip"
+                       placeholder="192.168.0.132">
+
+            </div>
+
+            <div>
+
+                <label for="ssh-port">
+                    SSH Port
+                </label>
+
+                <input id="ssh-port"
+                       value="22"
+                       readonly>
+
+            </div>
+
+        </div>
+
+        <button id="ssh-btn" class="full-btn">
+            Test SSH Connectivity
+        </button>
+
+        <div id="ssh-status" class="status-message">
+            SSH connection not tested.
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+                <tbody id="ssh-table">
+
+                    <tr>
+                        <td>Target IP</td>
+                        <td>--</td>
+                    </tr>
+
+                    <tr>
+                        <td>Connection</td>
+                        <td>Not tested</td>
+                    </tr>
+
+                </tbody>
+            </table>
+
+        </div>
+
+        <div class="instruction-box">
+
+            <h3>Manual SSH Login</h3>
+
+            <pre id="ssh-command">ssh username@VISIONFX_IP</pre>
+
+            <label class="check-label">
+
+                <input type="checkbox" id="ssh-login">
+
+                Confirm successful manual SSH login
+                to the correct VisionFX device.
+
+            </label>
+
+        </div>
+
+    </section>
+
+
+    <!-- HARDWARE SELF-TEST -->
+
+    <section class="card">
+
+        <h2>VisionFX Hardware Self-Test</h2>
+
+        <p>
+            Verify camera input, microphone recording
+            and speaker output.
+        </p>
+
+
+        <!-- CAMERA -->
+
+        <div class="test-panel">
+
+            <div class="section-header">
+
+                <h3>Camera Self-Test</h3>
+
+                <span id="camera-state" class="pending-badge">
+                    Not tested
+                </span>
+
+            </div>
+
+            <div class="camera-grid">
+
+                <div class="preview-box">
+
+                    <p id="camera-placeholder">
+                        Start camera to view live preview
+                    </p>
+
+                    <img id="camera-preview"
+                         alt="Live VisionFX camera preview"
+                         hidden>
+
+                </div>
+
+                <div>
+
+                    <div class="button-row">
+
+                        <button id="camera-start">
+                            Start Camera
+                        </button>
+
+                        <button id="camera-stop"
+                                class="danger-btn"
+                                disabled>
+
+                            Stop Camera
+
+                        </button>
+
+                    </div>
+
+                    <button id="camera-check"
+                            class="full-btn"
+                            disabled>
+
+                        Verify Live Frame
+
+                    </button>
+
+                    <div id="camera-status" class="status-message">
+                        Camera self-test pending.
+                    </div>
+
+                    <p id="camera-resolution">
+                        Resolution: --
+                    </p>
+
+                    <p id="camera-opencv">
+                        OpenCV Version: --
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- AUDIO TESTS -->
+
+        <div class="hardware-grid">
+
+            <div class="test-panel">
+
+                <h3>Microphone Self-Test</h3>
+
+                <p>
+                    Record five seconds of your test voice
+                    and listen to the recording.
+                </p>
+
+                <button id="mic-record">
+                    Record Audio
+                </button>
+
+                <div id="mic-status" class="status-message">
+                    Microphone not tested.
+                </div>
+
+                <audio id="mic-audio"
+                       controls
+                       hidden>
+                </audio>
+
+                <label class="check-label">
+
+                    <input id="mic-confirm"
+                           type="checkbox"
+                           disabled>
+
+                    Recorded voice is audible.
+
+                </label>
+
+            </div>
+
+            <div class="test-panel">
+
+                <h3>Speaker Self-Test</h3>
+
+                <p>
+                    Play a short test tone and verify
+                    that the speaker produces sound.
+                </p>
+
+                <button id="speaker-play">
+                    Play Test Sound
+                </button>
+
+                <div id="speaker-status" class="status-message">
+                    Speaker not tested.
+                </div>
+
+                <label class="check-label">
+
+                    <input id="speaker-confirm"
+                           type="checkbox"
+                           disabled>
+
+                    Test sound was audible.
+
+                </label>
+
+            </div>
+
+        </div>
+
+        <p class="muted">
+
+            Audio tests use the microphone and speaker
+            of the device running this browser.
+
+        </p>
+
+    </section>
+
+
+    <!-- AI MODEL DEMO -->
+
+    <section class="card">
+
+        <div class="section-header">
+
+            <h2>AI Model Self-Test</h2>
+
+            <button id="model-check">
+                Check Local Model
+            </button>
+
+        </div>
+
+        <p>
+            Run an available pretrained model on a live
+            camera frame to verify the AI environment.
+        </p>
+
+        <div id="model-status" class="status-message">
+            Model not checked.
+        </div>
+
+        <div class="camera-grid">
+
+            <div class="preview-box">
+
+                <p id="model-placeholder">
+                    Model inference output will appear here.
+                </p>
+
+                <img id="model-image"
+                     alt="Model inference result"
+                     hidden>
+
+            </div>
+
+            <div>
+
+                <p id="model-name">Model: --</p>
+
+                <p id="model-time">Inference Time: --</p>
+
+                <p id="model-count">Results: --</p>
+
+                <button id="model-run" class="full-btn">
+                    Run Model Demo
+                </button>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Detected Label</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="model-table">
+                        <tr>
+                            <td colspan="2">
+                                No inference performed.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- LINEFX CONTROLLER -->
+
+    <section class="card">
+
+        <div class="section-header">
+
+            <h2>LineFX Controller Verification</h2>
+
+            <button id="serial-scan">
+                Detect Serial Devices
+            </button>
+
+        </div>
+
+        <div id="serial-status" class="status-message">
+            Serial devices not checked.
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Port</th>
+                        <th>Description</th>
+                        <th>Manufacturer</th>
+                        <th>Hardware ID</th>
+                    </tr>
+                </thead>
+
+                <tbody id="serial-table">
+                    <tr>
+                        <td colspan="4">
+                            No scan performed.
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <h3>Firmware Version Verification</h3>
+
+        <p>
+
+            Read the firmware version using the
+            trainer-approved controller tool or protocol.
+            Compare it with the approved version sheet.
+
+        </p>
+
+        <label for="controller-port">
+            Detected Controller Port
+        </label>
+
+        <select id="controller-port">
+
+            <option value="">
+                Select detected serial port
+            </option>
+
+        </select>
+
+        <div class="form-grid">
+
+            <div>
+
+                <label for="firmware-current">
+                    Observed Firmware Version
+                </label>
+
+                <input id="firmware-current"
+                       placeholder="Enter observed version">
+
+            </div>
+
+            <div>
+
+                <label for="firmware-expected">
+                    Expected Firmware Version
+                </label>
+
+                <input id="firmware-expected"
+                       placeholder="Enter approved version">
+
+            </div>
+
+        </div>
+
+        <label for="firmware-source">
+            Version Sheet / Verification Reference
+        </label>
+
+        <input id="firmware-source"
+               placeholder="Enter trainer-approved reference">
+
+        <button id="firmware-verify"
+                class="full-btn">
+
+            Compare Firmware Versions
+
+        </button>
+
+        <div id="firmware-status" class="status-message">
+            Firmware verification pending.
+        </div>
+
+        <p class="warning">
+            Update controller firmware only with the trainer.
+            No firmware-writing commands are sent by this dashboard.
+        </p>
+
+    </section>
+
+
+    <!-- GOLDEN IMAGE -->
+
+    <section class="card">
+
+        <div class="section-header">
+
+            <h2>VisionFX Golden Image Verification</h2>
+
+            <span class="pending-badge">
+                Pending Verification
+            </span>
+
+        </div>
+
+        <p>
+            Awaiting the trainer-approved golden image,
+            expected version and checksum.
+        </p>
+
+    </section>
+
+
+    <!-- DRIVER INSTALLATION RECORD -->
+
+    <section class="card">
+
+        <h2>Software and Driver Installation Record</h2>
+
+        <p>
+            Record any installation or driver verification
+            completed during the practical.
+        </p>
+
+        <label for="driver-notes">
+            Installation and Driver Notes
+        </label>
+
+        <textarea id="driver-notes"
+                  rows="4"
+                  placeholder="Record verified driver names, versions and installation results.">
+        </textarea>
+
+        <label class="check-label">
+
+            <input type="checkbox" id="driver-confirm">
+
+            Trainer has verified the required
+            software and driver installation.
+
+        </label>
+
+    </section>
+
+
+    <!-- REPORT -->
+
+    <section class="card">
+
+        <h2>Practical Report & Export</h2>
+
+        <p>
+            Generate an installation sheet containing
+            actual verification results and pending activities.
+        </p>
+
+        <div class="form-grid">
+
+            <div>
+
+                <label for="student-name">
+                    Trainee / Team Name
+                </label>
+
+                <input id="student-name"
+                       placeholder="Enter name">
+
+            </div>
+
+            <div>
+
+                <label for="trainer-name">
+                    Trainer Name
+                </label>
+
+                <input id="trainer-name"
+                       placeholder="Enter trainer name">
+
+            </div>
+
+        </div>
+
+        <div class="stats-grid report-stats">
+
+            <div class="stat">
+                <span>Passed / Verified</span>
+                <h2 id="passed-count">0</h2>
+            </div>
+
+            <div class="stat">
+                <span>Pending</span>
+                <h2 id="pending-count">--</h2>
+            </div>
+
+            <div class="stat">
+                <span>Failed / Review</span>
+                <h2 id="failed-count">0</h2>
+            </div>
+
+        </div>
+
+        <div class="button-row">
+
+            <button id="report-refresh">
+                Refresh Summary
+            </button>
+
+            <button id="report-export">
+                Download Installation Report
+            </button>
+
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Verification Activity</th>
+                        <th>Status</th>
+                        <th>Result / Evidence</th>
+                    </tr>
+                </thead>
+
+                <tbody id="report-table"></tbody>
+
+            </table>
+
+        </div>
+
+        <p id="report-status" class="status-message">
+            Report can include pending activities.
+        </p>
+
+    </section>
+
+
+    <!-- OBJECTIVE -->
+
+    <section class="card">
+
+        <h2>Practical Objective</h2>
+
+        <p>
+
+            Prepare the desktop and VisionFX edge kit
+            for AI development by installing and verifying
+            software, drivers, storage and firmware.
+
+        </p>
+
+        <h3>Learning Outcome - LO1</h3>
+
+        <p>
+
+            Install AI software and drivers, prepare
+            storage devices, verify VisionFX and check
+            the LineFX controller firmware.
+
+        </p>
+
+        <h3>Expected Evidence</h3>
+
+        <p>
+            Software and driver installation sheet.
+        </p>
+
+    </section>
+
+</main>
+
+<footer>
+
+    EdgeFX Technologies | AIPA | Session 02
+
+</footer>
+
+<script src="{{ url_for('static', filename='session02.js') }}?v=5">
+</script>
+
+</body>
+
+</html>
