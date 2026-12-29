@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AIPA | Session 01</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fill, minmax(180px, 1fr));
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            display: block;
+            width: 100%;
+            background: white;
+            color: #172b3a;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .gallery-item:hover {
+            background: #edf8f8;
+            border-color: #087f8c;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: contain;
+            background: #e2e8f0;
+            border-radius: 6px;
+        }
+
+        .gallery-item strong {
+            display: block;
+            margin: 10px 0;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .labelled {
+            color: #15803d;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .pending {
+            color: #b45309;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .annotation-workspace {
+            display: grid;
+            grid-template-columns:
+                minmax(0, 2fr) minmax(0, 1fr);
+            gap: 20px;
+        }
+
+        .canvas-wrapper {
+            background: #17212b;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        #annotation-canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: auto;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .annotation-tools {
+            background: #f1f5f9;
+            padding: 18px;
+            border-radius: 9px;
+        }
+
+        .annotation-tools button {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .annotation-tools p {
+            overflow-wrap: anywhere;
+        }
+
+        .annotation-output {
+            background: #17212b;
+            color: #a7f3d0;
+            padding: 12px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        @media(max-width: 760px) {
+            .annotation-workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+    <p class="brand">EDGEFX | AIPA PRACTICALS</p>\n    <a class="dashboard-shortcut" href="/dashboard/">Dashboard</a>
+
+    <h1>Session 01 - Dataset Creation Studio</h1>
+    <a id="exitSession1" href="/dashboard/" style="position:fixed;top:14px;right:16px;z-index:9999;padding:9px 14px;border-radius:20px;background:#e9f7ed;color:#256b50;font:600 12px Arial,sans-serif;text-decoration:none">← Exit Session 1</a>
+
+    <p>VisionFX | Exercises 11-12 | 6 Hours | LO1</p>
+</header>
+
+<main>
+
+    <!-- CAMERA -->
+
+    <section class="card">
+
+        <div class="section-heading">
+            <h2>Image Capture Studio</h2>
+            <span id="camera-status" class="status">
+                Camera stopped
+            </span>
+        </div>
+
+        <div class="camera-grid">
+
+            <div class="camera-panel">
+
+                <h3>Live Camera</h3>
+
+                <div class="preview">
+
+                    <img id="video-feed"
+                         alt="Live camera"
+                         hidden>
+
+                    <div id="placeholder"
+                         class="placeholder">
+                        Camera is currently stopped
+                    </div>
+
+                </div>
+
+                <div class="controls">
+
+                    <button id="start-camera">
+                        Start Camera
+                    </button>
+
+                    <button id="stop-camera"
+                            class="danger">
+                        Stop Camera
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="camera-panel">
+
+                <h3>Latest Captured Image</h3>
+
+                <div class="preview">
+
+                    <img id="captured-image"
+                         alt="Captured image"
+                         hidden>
+
+                    <div id="capture-placeholder"
+                         class="placeholder">
+                        No image captured yet
+                    </div>
+
+                </div>
+
+                <div class="image-details">
+
+                    <strong id="captured-filename">
+                        No image
+                    </strong>
+
+                    <small id="captured-details">
+                        Capture an image to preview
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="capture-section">
+
+            <div class="capture-grid">
+
+                <div>
+                    <label>Active Dataset</label>
+
+                    <div id="active-dataset-display"
+                         class="readonly-field">
+                        No dataset selected
+                    </div>
+                </div>
+
+                <div>
+
+                    <label for="capture-class">
+                        Capture Class
+                    </label>
+
+                    <select id="capture-class">
+                        <option value="">
+                            Select class
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+            <button id="capture-btn"
+                    class="capture-btn"
+                    disabled>
+                Capture Image
+            </button>
+
+            <p id="capture-message"
+               class="message"
+               role="status"></p>
+
+            <p class="hint">
+                Capture 20 to 30 images per class,
+                changing the angle and lighting.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- DATASET MANAGEMENT -->
+
+    <section class="card">
+
+        <h2>Dataset Management</h2>
+
+        <p class="description">
+            Create datasets and organise images into classes.
+        </p>
+
+        <form id="dataset-form">
+
+            <label for="dataset-name">
+                Dataset Name
+            </label>
+
+            <div class="input-group">
+
+                <input id="dataset-name"
+                       type="text"
+                       maxlength="64"
+                       placeholder="Example: parts_dataset"
+                       required>
+
+                <button id="create-dataset-btn"
+                        type="submit">
+                    Create Dataset
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="dataset-message"
+           class="message"
+           role="status"></p>
+
+        <label for="dataset-select">
+            Active Dataset
+        </label>
+
+        <select id="dataset-select">
+            <option value="">Select dataset</option>
+        </select>
+
+        <form id="class-form">
+
+            <label for="class-name">
+                Class Name
+            </label>
+
+            <div class="input-group">
+
+                <input id="class-name"
+                       type="text"
+                       maxlength="64"
+                       placeholder="Example: good_part"
+                       required>
+
+                <button id="add-class-btn"
+                        type="submit">
+                    Add Class
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="class-message"
+           class="message"
+           role="status"></p>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <span>Total Classes</span>
+                <h2 id="total-classes">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Total Images</span>
+                <h2 id="total-images">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Target Images</span>
+                <h2 id="target-images">0</h2>
+            </div>
+
+        </div>
+
+        <h3>Dataset Classes</h3>
+
+        <div id="class-list">
+            Select a dataset to view classes.
+        </div>
+
+    </section>
+
+
+    <!-- IMAGE GALLERY -->
+
+    <section class="card">
+
+        <div class="section-heading">
+
+            <h2>Captured Images</h2>
+
+            <button id="refresh-gallery">
+                Refresh Gallery
+            </button>
+
+        </div>
+
+        <p class="description">
+            Select a captured image to annotate it.
+        </p>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <span>Gallery Images</span>
+                <h2 id="gallery-total">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Labelled</span>
+                <h2 id="gallery-labelled">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Pending</span>
+                <h2 id="gallery-pending">0</h2>
+            </div>
+
+        </div>
+
+        <p id="gallery-message"
+           class="message"
+           role="status"></p>
+
+        <div id="image-gallery"
+             class="gallery-grid">
+            No images available.
+        </div>
+
+    </section>
+
+
+    <!-- ANNOTATION EDITOR -->
+
+    <section class="card" id="annotation-section">
+
+        <h2>Bounding Box Annotation</h2>
+
+        <p class="description">
+            Select an image from the gallery.
+            Drag the mouse around the object
+            to draw its bounding box.
+        </p>
+
+        <div class="annotation-workspace">
+
+            <div class="canvas-wrapper">
+
+                <p id="annotation-placeholder"
+                   style="color: #cbd5e1;">
+                    Select an image to begin annotation.
+                </p>
+
+                <canvas id="annotation-canvas"
+                        hidden>
+                </canvas>
+
+            </div>
+
+            <div class="annotation-tools">
+
+                <h3>Annotation Tools</h3>
+
+                <label>Selected Image</label>
+
+                <p id="annotation-filename">
+                    No image selected
+                </p>
+
+                <label>Class Label</label>
+
+                <div id="annotation-class"
+                     class="readonly-field">
+                    --
+                </div>
+
+                <button id="clear-box"
+                        class="danger"
+                        disabled>
+                    Clear Box
+                </button>
+
+                <button id="save-annotation"
+                        disabled>
+                    Save Annotation
+                </button>
+
+                <p id="annotation-message"
+                   class="message"
+                   role="status"></p>
+
+            </div>
+
+        </div>
+
+        <h3>Annotation File Output</h3>
+
+        <pre id="annotation-output"
+             class="annotation-output">No annotation saved.</pre>
+
+    </section>
+
+
+    <!-- PRACTICAL INFORMATION -->
+
+    <section class="card">
+
+        <h2>Practical Objective</h2>
+
+        <p>
+            Build a small image dataset using photos
+            captured on the VisionFX camera,
+            organised and labelled for AI projects.
+        </p>
+
+        <h3>Learning Outcome - LO1</h3>
+
+        <p>
+            Capture images, organise them into folders
+            with consistent file names, label the images
+            and archive the dataset.
+        </p>
+
+        <h3>Practical Workflow</h3>
+
+        <ol>
+            <li>Create a dataset.</li>
+            <li>Create class folders.</li>
+            <li>Capture 20 to 30 images per class.</li>
+            <li>Draw bounding boxes and save labels.</li>
+            <li>Review image quality and annotations.</li>
+            <li>Export the dataset as a ZIP archive.</li>
+        </ol>
+
+    </section>
+
+</main>
+
+<footer>
+    EdgeFX Technologies | AIPA | Session 01
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+<script src="{{ url_for('static', filename='annotation.js') }}">
+</script>
+
+<script src="{{ url_for('static', filename='review.js') }}">
+</script>
+
+<script src="{{ url_for('static', filename='export.js') }}">
+</script>
+
+
+</body>
+
+</html>
