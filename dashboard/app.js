@@ -24,7 +24,8 @@ const dialog = document.querySelector('#sessionDialog');
 function openSession(session){
   const sessionRoutes = {
     1: "/",
-    2: "/session/2"
+    2: "/session/2",
+    3: "/session/3"
   };
   if (sessionRoutes[session.number]) {
     window.location.href = sessionRoutes[session.number];
