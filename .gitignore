@@ -2,6 +2,4 @@
 __pycache__/
 *.py[cod]
 flask.log
-/golden_images/*
-!/golden_images/README.txt
 /models/*.pt

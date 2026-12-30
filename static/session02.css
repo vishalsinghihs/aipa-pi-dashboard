@@ -159,30 +159,13 @@ button:disabled {
 
 .pending-badge {
     display: inline-block;
-
     background: #fff4d8;
-
     color: #926000;
-
-    padding: 9px 14px;
-
-    border-radius: 20px;
-
-    font-size: 14px;
-
-    font-weight: bold;
-}
-
-.verified-badge {
-    display: inline-block;
-    background: #e4f5e9;
-    color: #16803d;
     padding: 9px 14px;
     border-radius: 20px;
     font-size: 14px;
     font-weight: bold;
 }
-
 
 /* STATISTICS */
 
@@ -303,32 +286,6 @@ tbody tr:hover {
 .form-group input[readonly] {
     background: #eef2f7;
 }
-
-.golden-image-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.golden-image-grid select,
-.golden-image-grid input {
-    width: 100%;
-    padding: 14px;
-    border: 1px solid #c8d2da;
-    border-radius: 8px;
-    background: white;
-    color: #132d40;
-    font-size: 16px;
-}
-
-.golden-image-grid select:focus,
-.golden-image-grid input:focus {
-    border-color: #087e89;
-    outline: 2px solid #d5eef0;
-}
-
-.golden-image-checksum {
-    grid-column: 1 / -1;
-}
-
 
 /* SSH INSTRUCTIONS */
 

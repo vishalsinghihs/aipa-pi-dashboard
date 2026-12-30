@@ -12,8 +12,5 @@ local `.pt` model. Install the optional package with
 weights at `models/yolo11n.pt` or set `AIPA_MODEL_PATH` to the model file.
 Weights are excluded from Git.
 
-The VisionFX golden-image check reads a local file and compares its SHA-256
-with the trainer-approved reference. Put the image in `golden_images/`, enter
-the approved version and checksum in Session 2, and run the check. It does not
-flash the device. Firmware writing and live LineFX controller validation still
-require the trainer-approved firmware reference and the connected controller.
+Firmware writing and live LineFX controller validation still require the
+trainer-approved firmware reference and the connected controller.

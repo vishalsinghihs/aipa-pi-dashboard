@@ -11,7 +11,7 @@
     <title>AIPA | Session 02</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='session02.css') }}?v=6">
+          href="{{ url_for('static', filename='session02.css') }}?v=7">
 
 </head>
 
@@ -804,71 +804,6 @@
     </section>
 
 
-    <!-- GOLDEN IMAGE -->
-
-    <section class="card">
-
-        <div class="section-header">
-
-            <h2>VisionFX Golden Image Verification</h2>
-
-            <span id="golden-image-badge" class="pending-badge">
-                Pending Verification
-            </span>
-
-        </div>
-
-        <p>
-            Select the approved image stored on this workstation,
-            enter the trainer-provided version and SHA-256 checksum,
-            then verify the file. This check reads the image only and
-            never flashes or changes the device.
-        </p>
-
-        <p class="muted">
-            Image folder
-            <code id="golden-image-directory">Loading configured folder...</code>
-        </p>
-
-        <div class="form-grid golden-image-grid">
-
-            <div class="form-group">
-                <label for="golden-image-file">Golden image file</label>
-                <select id="golden-image-file">
-                    <option value="">Find image files first</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="golden-image-version">Approved image version</label>
-                <input id="golden-image-version"
-                       maxlength="100"
-                       placeholder="Trainer-approved version">
-            </div>
-
-            <div class="form-group golden-image-checksum">
-                <label for="golden-image-sha256">Approved SHA-256 checksum</label>
-                <input id="golden-image-sha256"
-                       maxlength="64"
-                       spellcheck="false"
-                       autocomplete="off"
-                       placeholder="64 hexadecimal characters">
-            </div>
-
-        </div>
-
-        <div id="golden-image-status" class="status-message">
-            Verification pending. An approved image and reference checksum are required.
-        </div>
-
-        <div class="button-row">
-            <button id="golden-image-scan" type="button">Find Image Files</button>
-            <button id="golden-image-verify" type="button">Verify Image Checksum</button>
-        </div>
-
-    </section>
-
-
     <!-- DRIVER INSTALLATION RECORD -->
 
     <section class="card">
@@ -1034,7 +969,7 @@
 
 </footer>
 
-<script src="{{ url_for('static', filename='session02.js') }}?v=6">
+<script src="{{ url_for('static', filename='session02.js') }}?v=7">
 </script>
 
 </body>
