@@ -69,11 +69,14 @@ function checkAnswers(event) {
   const expected = {
     'power-point': 'report',
     alarm: 'evacuate',
-    equipment: 'identify'
+    equipment: 'identify',
+    'camera-cable': 'report',
+    linefx: 'stay-clear',
+    'esp32-s3': 'trainer'
   };
 
   if (Object.keys(expected).some(name => !answers.get(name))) {
-    document.querySelector('#quiz-result').textContent = 'Answer all three questions first.';
+    document.querySelector('#quiz-result').textContent = `Answer all ${Object.keys(expected).length} questions first.`;
     document.querySelector('#quiz-result').className = 'warning';
     return;
   }
@@ -81,11 +84,12 @@ function checkAnswers(event) {
   const score = Object.entries(expected)
     .filter(([name, correct]) => answers.get(name) === correct)
     .length;
+  const total = Object.keys(expected).length;
   const result = document.querySelector('#quiz-result');
-  result.textContent = score === 3
-    ? '3 out of 3 correct. Review your answers with the instructor.'
-    : `${score} out of 3 correct. Review the safety notes and try again.`;
-  result.className = score === 3 ? 'success' : 'warning';
+  result.textContent = score === total
+    ? `${score} out of ${total} correct. Review your answers with the instructor.`
+    : `${score} out of ${total} correct. Review the safety notes and try again.`;
+  result.className = score === total ? 'success' : 'warning';
 }
 
 function csvCell(value) {
@@ -104,7 +108,11 @@ function downloadRecord() {
     'Walkways and escape routes checked for obstructions',
     'Approved kit power points identified',
     'Electrical warning signs reviewed',
-    'Instructor or facility contact identified'
+    'Instructor or facility contact identified',
+    'VisionFX camera and cable checked',
+    'LineFX conveyor boundary and operator identified',
+    'ESP32-S3 board and approved power/USB setup identified',
+    'Camera and USB/serial leads routed safely'
   ];
   const rows = [
     ['AIPA Session 01 - Lab Safety and Fire Drill'],
@@ -119,6 +127,9 @@ function downloadRecord() {
     ['Damaged power point', record.answers['power-point'] || 'Not answered'],
     ['Fire alarm during drill', record.answers.alarm || 'Not answered'],
     ['Fire equipment during walk-through', record.answers.equipment || 'Not answered'],
+    ['VisionFX camera cable', record.answers['camera-cable'] || 'Not answered'],
+    ['LineFX conveyor', record.answers.linefx || 'Not answered'],
+    ['ESP32-S3 connection change', record.answers['esp32-s3'] || 'Not answered'],
     [],
     ['Observations or follow-up notes', record.notes || 'None entered']
   ];

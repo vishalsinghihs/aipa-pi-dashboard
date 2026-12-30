@@ -23,12 +23,12 @@
             <div>
                 <p class="eyebrow">SUPERVISED PRACTICAL</p>
                 <h2>Prepare safely before using any kit.</h2>
-                <p>Use this page as a record for a trainer-led safety walk-through. It does not activate alarms, test electrical outlets or replace your institute’s emergency plan.</p>
+                <p>Use this page as a record for a trainer-led safety walk-through around the VisionFX camera, LineFX conveyor and ESP32-S3 controller. It does not activate alarms, test electrical outlets or replace your institute’s emergency plan.</p>
             </div>
             <div class="progress-panel" aria-live="polite">
                 <span>Walk-through checklist</span>
-                <strong><span id="checked-count">0</span> / <span id="total-checks">8</span></strong>
-                <div class="progress-track" role="progressbar" aria-label="Safety walk-through checklist" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="progress-fill"></div></div>
+                <strong><span id="checked-count">0</span> / <span id="total-checks">12</span></strong>
+                <div class="progress-track" role="progressbar" aria-label="Safety walk-through checklist" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><div id="progress-fill"></div></div>
             </div>
         </section>
 
@@ -57,12 +57,32 @@
             </div>
         </section>
 
+        <section class="content-card" aria-labelledby="kit-safety-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">02 / KIT-SPECIFIC SAFETY</p>
+                    <h2 id="kit-safety-title">VisionFX, LineFX and ESP32-S3</h2>
+                    <p>Identify the equipment and safe working boundaries with the instructor before powering or operating a kit.</p>
+                </div>
+            </div>
+            <div class="checklist-grid">
+                <label class="check-item"><input type="checkbox" data-checklist><span><strong>VisionFX camera is secure</strong><small>Check that the camera and stand are stable and that its cable is routed away from walkways.</small></span></label>
+                <label class="check-item"><input type="checkbox" data-checklist><span><strong>LineFX conveyor boundary is known</strong><small>Identify the safe boundary, authorized operator and stop-control procedure. Do not reach into or start the conveyor during this walk-through.</small></span></label>
+                <label class="check-item"><input type="checkbox" data-checklist><span><strong>ESP32-S3 board is identified</strong><small>Use only the trainer-approved board, power source and USB cable. Do not change wiring while it is powered.</small></span></label>
+                <label class="check-item"><input type="checkbox" data-checklist><span><strong>Camera and controller leads are managed</strong><small>Know which camera and USB/serial leads belong to the kit. Keep leads clear of walkways and ask before connecting or disconnecting.</small></span></label>
+            </div>
+            <div class="safety-callout">
+                <strong>Powered equipment</strong>
+                <p>Do not bridge ESP32-S3 pins, alter wiring, open equipment or troubleshoot a live connection as part of this safety activity. If a lead, board, camera, power point or conveyor looks damaged, keep clear and tell the instructor.</p>
+            </div>
+        </section>
+
         <section class="content-card" aria-labelledby="quiz-title">
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">02 / KNOWLEDGE CHECK</p>
+                    <p class="eyebrow">03 / KNOWLEDGE CHECK</p>
                     <h2 id="quiz-title">Choose the safe response</h2>
-                    <p>This short check reviews the walk-through. It does not certify electrical or firefighting skills.</p>
+                    <p>This short check reviews lab, camera, conveyor and controller safety. It does not certify electrical or firefighting skills.</p>
                 </div>
             </div>
             <form id="safety-quiz" class="quiz-grid">
@@ -87,9 +107,30 @@
                         <option value="identify">Identify its location and follow the trainer’s instructions</option>
                     </select>
                 </label>
+                <label>4. The VisionFX camera cable crosses a walkway. What should you do?
+                    <select name="camera-cable" required>
+                        <option value="">Choose an answer</option>
+                        <option value="step-over">Step over it and continue</option>
+                        <option value="report">Ask the instructor to secure or reroute it before use</option>
+                    </select>
+                </label>
+                <label>5. The LineFX conveyor is moving. What is the safe action?
+                    <select name="linefx" required>
+                        <option value="">Choose an answer</option>
+                        <option value="reach">Reach in quickly to move a part</option>
+                        <option value="stay-clear">Stay outside the marked area and alert the authorized operator</option>
+                    </select>
+                </label>
+                <label>6. You need to change an ESP32-S3 connection. What should happen first?
+                    <select name="esp32-s3" required>
+                        <option value="">Choose an answer</option>
+                        <option value="change-live">Change the wires while the board is powered</option>
+                        <option value="trainer">Pause and follow the trainer’s power-down and wiring instructions</option>
+                    </select>
+                </label>
                 <div class="quiz-actions">
                     <button class="button button-primary" type="submit">Check answers</button>
-                    <p id="quiz-result" role="status" aria-live="polite">Answer all three questions to see your result.</p>
+                    <p id="quiz-result" role="status" aria-live="polite">Answer all six questions to see your result.</p>
                 </div>
             </form>
         </section>
@@ -97,7 +138,7 @@
         <section class="content-card" aria-labelledby="drill-title">
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">03 / DRILL RECORD</p>
+                    <p class="eyebrow">04 / DRILL RECORD</p>
                     <h2 id="drill-title">Record the supervised activity</h2>
                     <p>Record what happened. Do not mark a drill complete unless it was actually conducted with the trainer.</p>
                 </div>
