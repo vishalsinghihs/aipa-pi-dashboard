@@ -188,7 +188,7 @@ footer span { color: #48a698; }
     @page {
         size: A4 landscape;
         margin: 15mm 12mm 17mm;
-        @top-center { content: "AIPA · Session 03 · LineFX Production Log"; color: #52636b; font-size: 9pt; }
+        @top-center { content: "AIPA · Session 04 · LineFX Production Log"; color: #52636b; font-size: 9pt; }
         @bottom-right { content: "Page " counter(page); color: #52636b; font-size: 9pt; }
     }
     body { background: #fff; }

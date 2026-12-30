@@ -1,5 +1,5 @@
 // ==========================================
-// SESSION 02
+// SESSION 03
 // ==========================================
 
 const $ = id => document.getElementById(id);
@@ -1699,7 +1699,7 @@ function exportReport() {
 
     const rows = [
 
-        ["EDGEFX - AIPA SESSION 02"],
+        ["EDGEFX - AIPA SESSION 03"],
 
         ["Software and Driver Installation Sheet"],
 
@@ -1774,7 +1774,7 @@ function exportReport() {
     link.href = url;
 
     link.download =
-        `AIPA_Session02_Installation_Report_${Date.now()}.csv`;
+        `AIPA_Session03_Installation_Report_${Date.now()}.csv`;
 
     document.body.appendChild(link);
 
