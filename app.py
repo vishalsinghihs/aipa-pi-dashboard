@@ -15,6 +15,7 @@ from services.validation import review_bp
 from services.exporter import export_bp
 from services.workstation import workstation_bp
 from services.session03 import spreadsheet_bp
+from services.session06 import session06_bp
 
 from services.dataset import (
     create_dataset,
@@ -39,12 +40,15 @@ import cv2
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+# Bound multipart uploads used by Session 06 log cleaning.
+app.config["MAX_CONTENT_LENGTH"] = 21 * 1024 * 1024
 from dashboard_routes import dashboard_bp
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(review_bp)
 app.register_blueprint(export_bp)
 app.register_blueprint(workstation_bp)
 app.register_blueprint(spreadsheet_bp)
+app.register_blueprint(session06_bp)
 
 
 BASE_DIR = Path(__file__).resolve().parent
