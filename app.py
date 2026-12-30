@@ -79,6 +79,11 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/session/1")
+def session01():
+    return render_template("session01.html")
+
+
 # CAMERA
 
 @app.route("/api/camera/start", methods=["POST"])
