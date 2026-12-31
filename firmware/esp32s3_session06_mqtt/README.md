@@ -2,8 +2,9 @@
 
 The Session 6 Flask page subscribes to MQTT. The ESP32-S3 publishes actual
 SenseFX readings to `aipa/session06/<device-id>/logs`. The supplied sketch is a
-transport starter. It has no sensor driver and publishes no sensor readings
-until the approved SenseFX sensor code is added to `readAndPublishSenseFX()`.
+transport starter. Until the approved SenseFX sensor code is added, it sends
+actual ESP32 device-health values (Wi-Fi RSSI, uptime and free heap) to verify
+the MQTT connection. Those values are not ambient sensor readings.
 
 ## Configure the connection
 

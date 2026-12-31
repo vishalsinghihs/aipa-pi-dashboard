@@ -14,7 +14,7 @@ const char* WIFI_SSID = "SET_LAB_WIFI_NAME";
 const char* WIFI_PASSWORD = "SET_LAB_WIFI_PASSWORD";
 
 // Use the Raspberry Pi's LAN address here, not 127.0.0.1.
-const char* MQTT_HOST = "SET_RASPBERRY_PI_IP";
+const char* MQTT_HOST = "192.168.0.132"; // Raspberry Pi address shared for the current lab connection.
 const uint16_t MQTT_PORT = 1883;
 const char* MQTT_USERNAME = "";
 const char* MQTT_PASSWORD = "";
@@ -62,12 +62,13 @@ bool publishReading(const char* sensorName, float value) {
 
 void readAndPublishSenseFX() {
   /*
-   * Connect the approved SenseFX sensor driver here. For each real reading,
-   * call publishReading("sensor_name", measured_value). For example, use the
-   * actual temperature value returned by the installed sensor library.
-   *
-   * No sensor model, pin mapping, or measurement is assumed in this file.
+   * These are real ESP32-S3 connection-health readings so MQTT can be tested
+   * before adding the external SenseFX sensor driver. They are not ambient
+   * sensor measurements. Add each actual sensor result with publishReading().
    */
+  publishReading("wifi_rssi_dbm", static_cast<float>(WiFi.RSSI()));
+  publishReading("uptime_s", static_cast<float>(millis()) / 1000.0f);
+  publishReading("free_heap_bytes", static_cast<float>(ESP.getFreeHeap()));
 }
 
 void maintainWiFi() {

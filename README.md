@@ -18,8 +18,11 @@ trainer-approved firmware reference and the connected controller.
 ## Session 6 SenseFX recorder and log cleaner
 
 Session 6 is available at `/session/6` from the dashboard. It subscribes to
-actual ESP32-S3 SenseFX readings through MQTT, then cleans uploaded or saved CSV
-logs. Install dependencies with `python -m pip install -r requirements.txt`.
+ESP32-S3 MQTT messages, records them as CSV, and cleans uploaded or saved logs.
+The firmware starter publishes real ESP32 device-health values for connection
+testing. Add the actual SenseFX sensor driver before treating its data as
+physical sensor readings. Install dependencies with
+`python -m pip install -r requirements.txt`.
 
 Run an MQTT broker on the Raspberry Pi and enter its host, port and topic filter
 on the Session 6 page. The default subscription is `aipa/session06/+/logs` and
