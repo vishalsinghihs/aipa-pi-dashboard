@@ -13,7 +13,8 @@ function openSession(session) {
   const sessionRoutes = {
     2: '/',
     3: '/session/2',
-    4: '/session/3'
+    4: '/session/3',
+    6: '/session/6'
   };
 
   if (sessionRoutes[session.number]) {

@@ -1,3 +1,3 @@
-﻿ITI IIoT Practical Sessions Dashboard
+ITI IIoT Practical Sessions Dashboard
 
-Run the Flask app on the Raspberry Pi and open /dashboard/ in Chromium. Search or filter by VisionFX, LineFX, SenseFX, RoboFX or multiple kits. The 26-session catalog is maintained in sessions.json. Sessions 02, 03 and 04 open their connected Flask workspaces directly. Other sessions show a brief and guided walkthrough.
+Run the Flask app on the Raspberry Pi and open /dashboard/ in Chromium. Search or filter by VisionFX, LineFX, SenseFX, RoboFX or multiple kits. The 26-session catalog is maintained in sessions.json. Sessions 02, 03, 04 and 06 open their connected Flask workspaces directly. Other sessions show a brief and guided walkthrough.
