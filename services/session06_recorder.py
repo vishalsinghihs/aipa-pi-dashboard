@@ -314,6 +314,9 @@ class Recorder:
                 self.stop_event.set()
                 self._event(self.last_error)
         finally:
+            # Mark the worker as intentionally finished before closing MQTT so
+            # a clean disconnect at the duration limit is not logged as a retry.
+            self.stop_event.set()
             if client is not None:
                 try:
                     client.disconnect()

@@ -105,6 +105,22 @@ class RecorderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rec.start("mqtt",mqtt_topic="aipa/+/bad/#/logs")
 
+    def test_mqtt_duration_end_does_not_report_reconnect(self):
+        clients=[]
+        class FakeMqttClient:
+            def __init__(self, client_id): clients.append(self)
+            def connect_async(self, host, port, keepalive): pass
+            def loop_start(self): self.on_connect(self,None,{},0,None)
+            def subscribe(self, topic, qos=0): pass
+            def disconnect(self): self.on_disconnect(self,None,0)
+            def loop_stop(self): pass
+
+        rec=self.make(mqtt_client_factory=FakeMqttClient)
+        rec.start("mqtt",duration_seconds=1)
+        self.assertTrue(wait_until(lambda:not rec.snapshot()["active"],3))
+        messages=[event["message"] for event in rec.snapshot()["events"]]
+        self.assertFalse(any("Disconnected from MQTT broker (code 0)" in message for message in messages))
+
     def test_actual_serial_transport_pseudo_terminal(self):
         # Host pseudo-terminal tests real pyserial read behavior, not actual SenseFX hardware.
         try:
