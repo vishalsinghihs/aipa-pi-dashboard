@@ -1,8 +1,8 @@
 const demos = {
   1: {
-    summary: 'Get familiar with the lab, training kits and emergency procedures.',
-    steps: [['Review', 'Follow the lab safety rules and identify the approved power points.'], ['Locate', 'Find the emergency exits and fire-safety equipment with the instructor.'], ['Practise', 'Take part in the fire-drill procedure and review the safety checklist.']],
-    evidence: 'Completed safety checklist and fire-drill participation.'
+    summary: 'Review safe lab use around the VisionFX camera, LineFX conveyor and ESP32-S3 controller.',
+    steps: [['Review', 'Follow the lab safety rules and identify approved power points with the instructor.'], ['Check', 'Identify the VisionFX camera, LineFX conveyor boundaries, ESP32-S3 controller and safe cable routes.'], ['Practise', 'Review the evacuation route and assembly point, then record the supervised drill activity.']],
+    evidence: 'Safety checklist covering camera, conveyor, controller and drill walk-through.'
   },
   2: {
     summary: 'Organise a small image dataset and add its first labels.',

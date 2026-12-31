@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 06 | SenseFX Log Cleaner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='session06_recorder.css') }}">
+<script defer src="{{ url_for('static', filename='session06_recorder.js') }}"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/dashboard/">AIPA <span> / </span> Practical Lab</a>
+  <div class="topmeta"><a href="/session/6">MQTT dashboard</a> <span class="dot"></span> SenseFX Session 06</div>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <p class="eyebrow">PYTHON PROGRAMMING · LO2 · EXERCISE 47</p>
+      <h1>Sensor log cleaner</h1>
+      <p>Validate daily CSV logs, isolate bad records and combine clean readings in timestamp order.</p>
+    </div>
+    <span class="status" id="status">● Ready</span>
+  </section>
+  <div class="meta"><span>Station S1</span><span>14 hours</span><span>Evidence: log cleaner handling bad input</span></div>
+  <section class="panel live-panel">
+    <div class="section-head"><div><p class="eyebrow">RECORD FROM DEVICE</p><h2>Live SenseFX recording</h2></div><span class="tag" id="liveStatus">Disconnected · waiting for data</span></div>
+    <div class="live-grid">
+      <div>
+        <div class="live-fields">
+          <div><label for="liveSource">Input interface</label><select id="liveSource"><option value="serial">USB serial (Pi / PC)</option><option value="bridge">Existing local driver bridge</option></select></div>
+          <div id="portWrap"><label for="livePort">Detected serial port</label><div class="inline-fields"><select id="livePort"><option value="">No port selected</option></select><button id="refreshPorts" class="button outline" type="button">Scan</button></div></div>
+          <div id="baudWrap"><label for="liveBaud">Baud rate (confirm firmware)</label><select id="liveBaud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select></div>
+          <div><label for="liveFormat">Controller message format</label><select id="liveFormat"><option value="csv_timestamp">CSV: time, sensor, value</option><option value="csv_receive_time">CSV: sensor, value (Pi receive time)</option><option value="json_event">JSON: time, sensor_name, value</option><option value="json_readings">JSON: time, readings object</option></select></div>
+          <div><label for="liveDuration">Recording duration (minutes)</label><input id="liveDuration" type="number" min="1" max="60" step="1" value="60"></div>
+        </div>
+        <p class="small muted">Select the actual controller protocol. No simulated sensor readings are generated. USB port opening may reset some controllers; follow the approved lab setup.</p>
+        <div class="actions live-actions"><button id="startRecording" class="button primary">Start recording</button><button id="stopRecording" class="button outline" disabled>Stop recording</button></div>
+        <div class="notice" id="liveNotice" hidden></div>
+        <div class="notice" id="bridgeInfo" hidden><strong>Local driver endpoint</strong><p><code>/api/session/6/recorder/recording/ingest</code></p><p>Header: X-Recording-Token</p><code id="bridgeToken"></code><p>Pass actual controller messages from an existing Pi driver. See README. Token expires on stop.</p></div>
+      </div>
+      <div>
+        <div class="live-metrics"><div class="metric"><span>Elapsed / planned</span><strong id="liveTimer">00:00 / 60:00</strong></div><div class="metric"><span>Recorded rows</span><strong id="recordedRows">0</strong></div><div class="metric"><span>Malformed messages</span><strong id="malformedRows">0</strong></div></div>
+        <div class="section-head"><h3>Latest received values</h3><span class="small muted">Not yet validated</span></div>
+        <div class="table-wrap live-table"><table><thead><tr><th>Sensor</th><th>Time</th><th>Value</th></tr></thead><tbody id="liveRows"><tr><td colspan="3" class="empty">Waiting for actual data.</td></tr></tbody></table></div>
+        <div class="event-list" id="liveEvents"><p class="small muted">No recording events.</p></div>
+      </div>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="panel setup">
+      <h2>Input logs</h2>
+      <p class="muted">Upload daily CSV files with <code>time, sensor_name, value</code>.</p>
+      <div class="drop" id="drop">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <strong>Choose CSV logs</strong>
+        <span class="muted small">Up to 100 files, 20 MiB combined</span>
+        <div class="actions">
+          <label class="button outline" for="files">Browse files</label>
+          <label class="button outline" for="folder">Choose folder</label>
+        </div>
+        <input id="files" type="file" accept=".csv,text/csv" multiple hidden>
+        <input id="folder" type="file" webkitdirectory multiple hidden>
+      </div>
+      <div id="fileList" class="file-list">No files selected.</div>
+      <h3>Validation settings</h3>
+      <label for="format">Timestamp format</label>
+      <select id="format">
+        <option value="standard">YYYY-MM-DD HH:MM:SS</option>
+        <option value="iso">YYYY-MM-DDTHH:MM:SS</option>
+        <option value="day_first">DD/MM/YYYY HH:MM:SS</option>
+        <option value="milliseconds">YYYY-MM-DD HH:MM:SS.sss</option>
+      </select>
+      <label for="ranges">Sensor ranges (optional JSON)</label>
+      <textarea id="ranges" rows="4" spellcheck="false" placeholder='{"Temperature": [minimum, maximum]}'>{}</textarea>
+      <p class="small muted">Use documented SenseFX limits. Unconfigured sensors are checked for finite numeric values only.</p>
+      <label for="interval">Expected interval per sensor (seconds, optional)</label>
+      <input id="interval" type="number" min="0.001" step="any" placeholder="Leave blank to skip gap analysis">
+      <button class="button primary full" id="run" disabled>Run log cleaner</button>
+      <h3>Clean recorded device logs</h3>
+      <label for="savedRecording">Saved recording</label>
+      <select id="savedRecording"><option value="">No recordings yet</option></select>
+      <button class="button soft full" id="cleanSaved" disabled>Clean saved recording</button>
+      <a class="button outline full" id="rawDownload" hidden>Download raw recording ZIP</a>
+      <p class="small muted">The cleaner processes saved logs after recording stops. Original files are never modified.</p>
+    </section>
+    <div class="results">
+      <section class="kpis" aria-label="Cleaning summary">
+        <div class="metric"><span>Rows read</span><strong id="read">—</strong></div>
+        <div class="metric"><span>Kept</span><strong class="good" id="kept">—</strong></div>
+        <div class="metric"><span>Rejected</span><strong class="bad" id="rejected">—</strong></div>
+        <div class="metric"><span>Data quality</span><strong id="quality">—</strong></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Validation results</h2><span class="tag" id="source">Awaiting input</span></div>
+        <div class="ratio" aria-label="Kept and rejected ratio"><div id="ratioKept"></div><div id="ratioRejected"></div></div>
+        <div class="legend"><span><i class="green"></i> Kept</span><span><i class="red"></i> Rejected</span></div>
+        <div id="errors" class="errors"><p class="muted">Run the cleaner to see rejection categories.</p></div>
+        <div class="notice" id="issues" hidden></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>File processing</h2><span class="muted small" id="fileCount"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Source file</th><th>Read</th><th>Kept</th><th>Rejected</th></tr></thead><tbody id="fileRows"><tr><td colspan="4" class="empty">No run yet</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Record preview</h2><span class="small muted" id="rowCount"></span></div>
+        <div class="tabs" role="group" aria-label="Record type"><button class="tab active" id="cleanTab" aria-pressed="true">Cleaned</button><button class="tab" id="rejectTab" aria-pressed="false">Rejected</button></div>
+        <div class="table-wrap"><table><thead id="previewHead"></thead><tbody id="previewBody"><tr><td class="empty">No records to display.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Possible recording gaps</h2><span id="gapCount" class="tag">Not checked</span></div>
+        <p id="gapInfo" class="muted small">Set an expected sampling interval to detect long gaps in valid readings. Gaps are not proof of sensor disconnection.</p>
+        <div id="gapTable" class="table-wrap" hidden><table><thead><tr><th>Sensor</th><th>Previous</th><th>Next</th><th>Gap (s)</th></tr></thead><tbody id="gapRows"></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Exception test lab</h2><button id="tests" class="button outline">Run tests</button></div>
+        <p class="muted small">The same cleaner runs against three synthetic failure cases. Counts are read / kept / rejected.</p>
+        <div id="testResults" class="test-list">
+          <div>Empty file <span>Not run</span></div><div>Missing folder <span>Not run</span></div><div>Every row broken <span>Not run</span></div>
+        </div>
+      </section>
+      <section class="panel export">
+        <h2>Practical evidence</h2>
+        <p class="muted">Download actual run outputs and exception tests.</p>
+        <div class="download-list" id="downloads"><span class="muted">Run a cleaning job to enable downloads.</span></div>
+      </section>
+    </div>
+  </div>
+  <footer>Python practical · Session 06 · SenseFX</footer>
+</main>
+</body>
+</html>

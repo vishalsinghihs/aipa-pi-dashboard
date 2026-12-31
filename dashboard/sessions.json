@@ -1,10 +1,10 @@
 [
-  {"number":1,"title":"Lab safety, power points and fire drill","description":"Review lab safety, power points and fire-drill procedures across the training kits.","kit":"All kits"},
+  {"number":1,"title":"Lab safety, power points and fire drill","description":"Review lab safety, power points and fire-drill procedures around the VisionFX camera, LineFX conveyor and ESP32-S3 controller.","kit":"All kits"},
   {"number":2,"title":"Files, folders, archives and media for a dataset; first image labels","description":"Create and organize a small image dataset, then add its first labels to photos taken on the VisionFX camera.","kit":"VisionFX"},
   {"number":3,"title":"Set up an AI workstation: software, drivers, storage devices","description":"Prepare the workstation with AI software, drivers and storage, then check the related kit firmware.","kit":"VisionFX + SenseFX + LineFX (firmware)"},
   {"number":4,"title":"Spreadsheets for data: functions, validation, pivot tables, printing","description":"Use production logs exported from the LineFX line to review counts, rejects and cycle times.","kit":"LineFX"},
   {"number":5,"title":"Solve problems with built-in modules","description":"Use built-in modules to read live part counts and line status from the LineFX controller over USB serial.","kit":"LineFX"},
-  {"number":6,"title":"Files, folders, dates and exceptions: a log-file cleaner","description":"Build a SenseFX log-file cleaner that organizes files, checks dates and handles exceptions.","kit":"SenseFX"},
+  {"number":6,"title":"Files, folders, dates and exceptions: a log-file cleaner","description":"Record actual SenseFX readings through the confirmed USB serial format or local driver bridge, then validate and clean the saved logs.","kit":"SenseFX"},
   {"number":7,"title":"Create a database, design tables, apply integrity rules","description":"Create a SenseFX database, design its tables and apply data integrity rules.","kit":"SenseFX"},
   {"number":8,"title":"Select, insert, update, delete; transactions","description":"Insert live LineFX inspection results into MySQL as transactions and verify the saved records.","kit":"LineFX"},
   {"number":9,"title":"Structured and unstructured data: integrate and clean","description":"Practice integrating and cleaning structured and unstructured data with SenseFX.","kit":"SenseFX"},

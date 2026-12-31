@@ -4,3 +4,5 @@ __pycache__/
 flask.log
 /models/*.pt
 /logs/
+datasets/session06/recordings/
+exports/session06/
