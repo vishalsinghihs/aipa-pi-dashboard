@@ -14,3 +14,17 @@ Weights are excluded from Git.
 
 Firmware writing and live LineFX controller validation still require the
 trainer-approved firmware reference and the connected controller.
+
+## Session 6 SenseFX recorder and log cleaner
+
+Session 6 is available at `/session/6` from the dashboard. It can record actual
+newline-delimited SenseFX messages through USB serial or an existing local
+driver bridge, then clean uploaded or saved CSV logs. Install dependencies with
+`python -m pip install -r requirements.txt`.
+
+Before connecting SenseFX, confirm the controller's baud rate, message format,
+sensor ranges and sampling interval with the hardware or firmware team. The
+recorder does not send controller commands or generate production readings.
+Recording and cleaning outputs are stored under `datasets/session06/recordings/`
+and `exports/session06/`, which are excluded from Git. A single Flask process is
+required for recorder state; the app runs threaded with the debug reloader off.

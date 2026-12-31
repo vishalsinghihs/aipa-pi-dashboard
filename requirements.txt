@@ -4,4 +4,3 @@ numpy
 pyserial
 pandas
 scikit-learn
-paho-mqtt

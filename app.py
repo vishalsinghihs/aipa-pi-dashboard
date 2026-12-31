@@ -40,6 +40,8 @@ import cv2
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+# Bound multipart uploads used by Session 06 log cleaning.
+app.config["MAX_CONTENT_LENGTH"] = 21 * 1024 * 1024
 from dashboard_routes import dashboard_bp
 app.register_blueprint(dashboard_bp)
 app.register_blueprint(review_bp)
@@ -79,6 +81,11 @@ def request_data():
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/session/1")
+def session01():
+    return render_template("session01.html")
 
 
 # CAMERA

@@ -1,407 +1,249 @@
-(() => {
-    "use strict";
+"use strict";
+const $ = id => document.getElementById(id);
+const labels = {
+  broken_row:"Broken rows", missing_value:"Missing values",
+  invalid_timestamp:"Invalid timestamps", non_numeric:"Non-numeric values",
+  non_finite:"NaN / infinity", out_of_range:"Outside range"
+};
+let selected = [], current = null, previewType = "cleaned", busy = false;
+function setStatus(message, kind="") {
+  $("status").textContent = "● " + message;
+  $("status").className = "status " + kind;
+}
+function node(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function setFiles(items) {
+  selected = [...items].filter(f => f.name.toLowerCase().endsWith(".csv"));
+  $("fileList").textContent = selected.length ? selected.length + " CSV file(s): " + selected.map(f => f.name).join(", ") : "No CSV files selected.";
+  $("run").disabled = busy || !selected.length;
+}
+$("files").addEventListener("change", e => setFiles(e.target.files));
+$("folder").addEventListener("change", e => setFiles(e.target.files));
+["dragenter","dragover"].forEach(type => $("drop").addEventListener(type,e=>{e.preventDefault(); $("drop").classList.add("dragging");}));
+["dragleave","drop"].forEach(type => $("drop").addEventListener(type,e=>{e.preventDefault(); $("drop").classList.remove("dragging");}));
+$("drop").addEventListener("drop", e=>setFiles(e.dataTransfer.files));
+async function api(url, options) {
+  const response = await fetch(url, options);
+  let payload;
+  try { payload = await response.json(); }
+  catch { throw new Error("Server returned an unexpected response (" + response.status + ")."); }
+  if (!response.ok || !payload.success) throw new Error(payload.message || "Request failed.");
+  return payload;
+}
+function tableRows(id, rows, keys, emptyText) {
+  const tbody = $(id);
+  tbody.replaceChildren();
+  if (!rows.length) {
+    const tr = node("tr"), td = node("td", emptyText, "empty");
+    td.colSpan = keys.length; tr.append(td); tbody.append(tr); return;
+  }
+  rows.forEach(row => {
+    const tr = node("tr");
+    keys.forEach(k => tr.append(node("td", row[k] ?? "—")));
+    tbody.append(tr);
+  });
+}
+function renderPreview() {
+  const isClean = previewType === "cleaned";
+  $("cleanTab").classList.toggle("active", isClean);
+  $("rejectTab").classList.toggle("active", !isClean);
+  $("cleanTab").setAttribute("aria-pressed", String(isClean));
+  $("rejectTab").setAttribute("aria-pressed", String(!isClean));
+  const keys = isClean ? ["time","sensor_name","value","source_file","line_number"] :
+    ["source_file","line_number","raw_row","category","reason"];
+  const header = isClean ? ["Timestamp","Sensor","Value","File","Line"] : ["File","Line","Raw row","Category","Reason"];
+  const tr = node("tr");
+  header.forEach(h=>tr.append(node("th",h)));
+  $("previewHead").replaceChildren(tr);
+  const rows = current ? current[previewType] : [];
+  tableRows("previewBody", rows, keys, "No records in this view.");
+  $("rowCount").textContent = current ? rows.length + " of " + (isClean?current.summary.kept:current.summary.rejected) + " rows" : "";
+}
+$("cleanTab").addEventListener("click",()=>{previewType="cleaned"; renderPreview();});
+$("rejectTab").addEventListener("click",()=>{previewType="rejected"; renderPreview();});
+function renderTests(tests) {
+  $("testResults").replaceChildren();
+  tests.forEach(t=>{
+    const row=node("div"), title=node("strong",t.name);
+    const detail=node("span",(t.passed?"PASS":"FAIL")+(t.actual?" · "+t.actual.join(" / "):" · "+(t.error||"Unexpected result")),t.passed?"good":"bad");
+    row.append(title,detail); $("testResults").append(row);
+  });
+}
+function renderResult(data) {
+  current = data;
+  const s=data.summary;
+  $("read").textContent=s.rows_read.toLocaleString();
+  $("kept").textContent=s.kept.toLocaleString();
+  $("rejected").textContent=s.rejected.toLocaleString();
+  $("quality").textContent=s.quality_percent===null?"—":s.quality_percent+"%";
+  $("source").textContent=s.source;
+  $("ratioKept").style.width=(s.quality_percent??0)+"%";
+  $("ratioRejected").style.width=(s.rows_read?100-s.quality_percent:0)+"%";
+  $("errors").replaceChildren();
+  const max=Math.max(1,...Object.values(s.errors));
+  for (const [key,count] of Object.entries(s.errors)) {
+    const row=node("div",undefined,"error-line");
+    const track=node("div",undefined,"track"), fill=node("div",undefined,"fill");
+    fill.style.width=(100*count/max)+"%"; track.append(fill);
+    row.append(node("span",labels[key]||key),track,node("span",count,"count")); $("errors").append(row);
+  }
+  const issues=[...s.issues];
+  if (Object.keys(s.range_not_checked).length) issues.push("No configured range for: "+Object.keys(s.range_not_checked).join(", ")+". These readings were still checked for numeric validity.");
+  $("issues").hidden=!issues.length; $("issues").textContent=issues.join("\n");
+  $("fileCount").textContent=s.files_processed+" file(s)";
+  tableRows("fileRows", s.file_reports, ["file","read","kept","rejected"],"No files processed.");
+  $("gapCount").textContent=s.expected_interval_seconds===null?"Not checked":s.possible_gap_count+" possible gap(s)";
+  $("gapInfo").textContent=s.expected_interval_seconds===null?"No interval configured.":"Gaps greater than 1.5× the configured interval. Indicative only; no readings invented.";
+  $("gapTable").hidden=s.expected_interval_seconds===null;
+  tableRows("gapRows",s.gap_preview,["sensor_name","previous","next","seconds"],"No gaps found.");
+  renderPreview();
+  renderTests(data.tests);
+  $("downloads").replaceChildren();
+  const files={"cleaned_logs.csv":"Cleaned CSV","rejected_logs.csv":"Rejected CSV","summary.json":"Summary JSON","exception_tests.json":"Test results","evidence.zip":"Evidence ZIP"};
+  Object.entries(files).forEach(([name,label])=>{
+    const link=node("a",label,name==="evidence.zip"?"button primary":"button outline");
+    link.href=data.downloads[name]; link.download=name; $("downloads").append(link);
+  });
+}
+async function run(mode) {
+  if (busy) return;
+  if (mode==="upload"&&!selected.length) return;
+  if (mode==="upload" && (selected.length>100||selected.reduce((n,f)=>n+f.size,0)>20*1024*1024)) {
+    setStatus("Select fewer or smaller files","failed"); return;
+  }
+  busy=true;
+  $("run").disabled=true; $("cleanSaved").disabled=true;
+  setStatus("Processing…","running");
+  const form=new FormData();
+  form.append("mode",mode);
+  form.append("format",$("format").value);
+  form.append("ranges",$("ranges").value||"{}");
+  if(mode==="recording") form.append("recording_id",$("savedRecording").value);
+  form.append("interval",$("interval").value);
+  if(mode==="upload") selected.forEach(file=>form.append("files",file));
+  try{
+    const data=await api("/api/session/6/clean",{method:"POST",body:form});
+    renderResult(data); setStatus(data.summary.issues.length?"Finished with notices":"Completed");
+  }catch(error){setStatus("Run failed","failed"); $("issues").hidden=false; $("issues").textContent=error.message+" Previous successful results (if any) remain below.";}
+  finally{busy=false; $("run").disabled=!selected.length; updateSavedControls();}
+}
+$("run").addEventListener("click",()=>run("upload"));
+$("cleanSaved").addEventListener("click",()=>run("recording"));
+$("tests").addEventListener("click",async()=>{
+  $("tests").disabled=true;
+  try {const data=await api("/api/session/6/tests");renderTests(data.tests);}
+  catch(error){$("testResults").replaceChildren(node("div",error.message,"bad"));}
+  finally{$("tests").disabled=false;}
+});
+renderPreview();
 
-    const $ = id => document.getElementById(id);
 
-    const mqttForm = $("mqtt-form");
-    const connectBtn = $("connect-btn");
-    const disconnectBtn = $("disconnect-btn");
-    const mqttPill = $("mqtt-pill");
-    const brokerBadge = $("broker-state-badge");
-    const pahoWarning = $("paho-warning");
-
-    let pollTimer = null;
-    let firmwareCode = "";
-
-    async function api(url, options = {}) {
-        const response = await fetch(url, options);
-        let data;
-        try {
-            data = await response.json();
-        } catch {
-            throw new Error(`Invalid server response (${response.status})`);
-        }
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || "Request failed");
-        }
-        return data;
-    }
-
-    function postJson(body = {}) {
-        return {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
-        };
-    }
-
-    function setMsg(id, text, tone = "") {
-        const el = $(id);
-        el.textContent = text;
-        el.className = "toolbar-status" + (tone ? ` is-${tone}` : "");
-    }
-
-    function makeCell(text, className = "") {
-        const td = document.createElement("td");
-        if (className) td.className = className;
-        td.textContent = text == null || text === "" ? "—" : String(text);
-        return td;
-    }
-
-    function makeBadgeCell(text, kind) {
-        const td = document.createElement("td");
-        const span = document.createElement("span");
-        span.className = `badge badge-${kind}`;
-        span.textContent = text;
-        td.appendChild(span);
-        return td;
-    }
-
-    function renderConnectionState(status) {
-        pahoWarning.hidden = Boolean(status.paho_available);
-
-        const state = status.state || "disconnected";
-        const labels = {
-            connected: "Connected",
-            connecting: "Connecting...",
-            disconnected: "Disconnected",
-            error: "Connection Error"
-        };
-
-        mqttPill.className = `status-pill is-${state}`;
-        mqttPill.replaceChildren();
-        const dot = document.createElement("i");
-        mqttPill.append(dot, ` ${labels[state] || state}`);
-
-        brokerBadge.className = `data-badge is-${state}`;
-        brokerBadge.textContent = labels[state] || state;
-
-        connectBtn.disabled = !status.paho_available || state === "connected" || state === "connecting";
-        disconnectBtn.disabled = state !== "connected" && state !== "connecting";
-
-        if (status.last_error && state === "error") {
-            setMsg("mqtt-status-msg", status.last_error, "error");
-        }
-    }
-
-    function renderStats(stats) {
-        $("metric-received").textContent = String(stats.received ?? 0);
-        $("metric-cleaned").textContent = String(stats.cleaned ?? 0);
-        $("metric-exceptions").textContent = String(stats.exceptions ?? 0);
-        $("metric-duplicates").textContent = String(stats.duplicates ?? 0);
-        $("metric-devices").textContent = String(stats.devices ?? 0);
-    }
-
-    function renderDevices(devices) {
-        const body = $("devices-rows");
-        body.replaceChildren();
-        if (!devices || !devices.length) {
-            const tr = document.createElement("tr");
-            const td = makeCell("No ESP32-S3 devices detected yet.", "empty-cell");
-            td.colSpan = 9;
-            tr.appendChild(td);
-            body.appendChild(tr);
-            return;
-        }
-
-        const cmdDevice = $("cmd-device");
-        if (cmdDevice.value === "esp32s3_01" && devices.length === 1 && devices[0].device_id) {
-            cmdDevice.value = devices[0].device_id;
-        }
-
-        devices.forEach(device => {
-            const tr = document.createElement("tr");
-            const isOnline = device.state === "online";
-            tr.append(
-                makeCell(device.device_id),
-                makeBadgeCell(device.state || "unknown", isOnline ? "ok" : "warn"),
-                makeCell(device.temperature_c),
-                makeCell(device.humidity_pct),
-                makeCell(device.voltage_v),
-                makeCell(device.rssi_dbm),
-                makeCell(device.message_count),
-                makeCell(device.last_seen),
-                makeCell([device.firmware, device.ip].filter(Boolean).join(" / "))
-            );
-            tr.style.cursor = "pointer";
-            tr.title = "Click to target this device for commands";
-            tr.addEventListener("click", () => {
-                cmdDevice.value = device.device_id;
-                setMsg("cmd-status", `Selected target device: ${device.device_id}`);
-            });
-            body.appendChild(tr);
-        });
-    }
-
-    function renderCleaned(rows) {
-        $("tab-count-cleaned").textContent = String(rows.length);
-        const body = $("cleaned-rows");
-        body.replaceChildren();
-        if (!rows.length) {
-            const tr = document.createElement("tr");
-            const td = makeCell("No cleaned records yet.", "empty-cell");
-            td.colSpan = 9;
-            tr.appendChild(td);
-            body.appendChild(tr);
-            return;
-        }
-
-        rows.forEach(row => {
-            const tr = document.createElement("tr");
-            const statusKind =
-                row.status === "OK" ? "ok" :
-                row.status === "WARN" ? "warn" :
-                row.status === "ALERT" || row.status === "ERROR" ? "error" : "info";
-            const noteKind = row.notes === "clean" ? "ok" : "warn";
-            tr.append(
-                makeCell(row.timestamp),
-                makeCell(row.device_id),
-                makeCell(row.seq),
-                makeCell(row.temperature_c),
-                makeCell(row.humidity_pct),
-                makeCell(row.voltage_v),
-                makeCell(row.rssi_dbm),
-                makeBadgeCell(row.status, statusKind),
-                makeBadgeCell(row.notes, noteKind)
-            );
-            body.appendChild(tr);
-        });
-    }
-
-    function renderRaw(rows) {
-        $("tab-count-raw").textContent = String(rows.length);
-        const body = $("raw-rows");
-        body.replaceChildren();
-        if (!rows.length) {
-            const tr = document.createElement("tr");
-            const td = makeCell("No raw messages received yet.", "empty-cell");
-            td.colSpan = 5;
-            tr.appendChild(td);
-            body.appendChild(tr);
-            return;
-        }
-
-        rows.forEach(row => {
-            const tr = document.createElement("tr");
-            const kind =
-                row.result === "Cleaned" ? "ok" :
-                row.result === "Normalized" ? "info" :
-                row.result === "Duplicate Record" ? "warn" : "error";
-            tr.append(
-                makeCell(row.received_at),
-                makeBadgeCell(row.source, row.source === "mqtt" ? "info" : "warn"),
-                makeCell(row.topic, "mono-cell"),
-                makeBadgeCell(row.result, kind),
-                makeCell(row.payload, "mono-cell")
-            );
-            body.appendChild(tr);
-        });
-    }
-
-    function renderExceptions(rows) {
-        $("tab-count-exceptions").textContent = String(rows.length);
-        const body = $("exception-rows");
-        body.replaceChildren();
-        if (!rows.length) {
-            const tr = document.createElement("tr");
-            const td = makeCell("No exceptions recorded.", "empty-cell");
-            td.colSpan = 5;
-            tr.appendChild(td);
-            body.appendChild(tr);
-            return;
-        }
-
-        rows.forEach(row => {
-            const tr = document.createElement("tr");
-            const kind = row.error_type === "Duplicate Record" ? "warn" : "error";
-            tr.append(
-                makeCell(row.received_at),
-                makeCell(row.device_id),
-                makeBadgeCell(row.error_type, kind),
-                makeCell(row.reason),
-                makeCell(row.payload, "mono-cell")
-            );
-            body.appendChild(tr);
-        });
-    }
-
-    async function refresh() {
-        try {
-            const data = await api("/api/session/6/logs?limit=150");
-            renderConnectionState(data.status);
-            renderStats(data.status.stats);
-            renderDevices(data.status.devices);
-            renderCleaned(data.clean_records || []);
-            renderRaw(data.raw_messages || []);
-            renderExceptions(data.exceptions || []);
-        } catch (error) {
-            console.warn("Session 06 poll failed:", error);
-        }
-    }
-
-    async function loadFirmware() {
-        try {
-            const data = await api("/api/session/6/firmware");
-            firmwareCode = data.code || "";
-            $("fw-code").textContent = firmwareCode;
-        } catch (error) {
-            $("fw-code").textContent = `Could not load firmware: ${error.message}`;
-        }
-    }
-
-    // Form submit: Connect MQTT
-    mqttForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        connectBtn.disabled = true;
-        setMsg("mqtt-status-msg", "Connecting to broker...");
-        try {
-            const data = await api("/api/session/6/connect", postJson({
-                host: $("mqtt-host").value.trim(),
-                port: Number($("mqtt-port").value),
-                topic: $("mqtt-topic").value.trim(),
-                client_id: $("mqtt-client-id").value.trim(),
-                username: $("mqtt-username").value.trim(),
-                password: $("mqtt-password").value,
-                use_tls: $("mqtt-tls").checked
-            }));
-            setMsg("mqtt-status-msg", data.message, "success");
-            await refresh();
-        } catch (error) {
-            setMsg("mqtt-status-msg", error.message, "error");
-            await refresh();
-        }
-    });
-
-    disconnectBtn.addEventListener("click", async () => {
-        try {
-            const data = await api("/api/session/6/disconnect", postJson());
-            setMsg("mqtt-status-msg", data.message);
-            await refresh();
-        } catch (error) {
-            setMsg("mqtt-status-msg", error.message, "error");
-        }
-    });
-
-    // Remote ESP32-S3 commands
-    document.querySelectorAll("[data-cmd]").forEach(button => {
-        button.addEventListener("click", async () => {
-            const device = $("cmd-device").value.trim();
-            if (!device) {
-                setMsg("cmd-status", "Enter a target device ID first.", "error");
-                return;
-            }
-            const cmd = button.dataset.cmd;
-            const payload = { cmd };
-            if (cmd === "set_interval") {
-                payload.interval_ms = Number($("cmd-interval").value);
-            }
-            try {
-                const topic = `aipa/session06/${device}/cmd`;
-                const data = await api("/api/session/6/publish", postJson({ topic, payload }));
-                setMsg("cmd-status", `${data.message}: ${JSON.stringify(payload)}`, "success");
-            } catch (error) {
-                setMsg("cmd-status", error.message, "error");
-            }
-        });
-    });
-
-    // Simulator buttons
-    document.querySelectorAll("[data-sim]").forEach(button => {
-        button.addEventListener("click", async () => {
-            try {
-                const data = await api("/api/session/6/simulate", postJson({
-                    mode: button.dataset.sim,
-                    device_id: $("cmd-device").value.trim() || "esp32s3_sim"
-                }));
-                const tone = data.result?.kind === "exception" ? "error" : "success";
-                setMsg("sim-status", data.message, tone);
-                await refresh();
-            } catch (error) {
-                setMsg("sim-status", error.message, "error");
-            }
-        });
-    });
-
-    // Clean & save archive
-    $("save-archive-btn").addEventListener("click", async () => {
-        try {
-            const data = await api("/api/session/6/clean", postJson());
-            setMsg("archive-status", data.message, "success");
-        } catch (error) {
-            setMsg("archive-status", error.message, "error");
-        }
-    });
-
-    $("clear-logs-btn").addEventListener("click", async () => {
-        if (!confirm("Clear in-memory MQTT buffers? Saved archive files will be kept.")) return;
-        try {
-            const data = await api("/api/session/6/clear", postJson());
-            setMsg("archive-status", data.message);
-            await refresh();
-        } catch (error) {
-            setMsg("archive-status", error.message, "error");
-        }
-    });
-
-    // Copy firmware code
-    $("copy-fw-btn").addEventListener("click", async () => {
-        if (!firmwareCode) return;
-        try {
-            await navigator.clipboard.writeText(firmwareCode);
-            setMsg("fw-status", "ESP32-S3 firmware copied to clipboard.", "success");
-        } catch {
-            setMsg("fw-status", "Copy blocked by browser; use Download .ino instead.", "error");
-        }
-    });
-
-    // Tabs
-    const tabButtons = document.querySelectorAll(".tab-btn");
-    const panels = {
-        cleaned: $("panel-cleaned"),
-        raw: $("panel-raw"),
-        exceptions: $("panel-exceptions")
-    };
-    tabButtons.forEach(button => {
-        button.addEventListener("click", () => {
-            const target = button.dataset.tab;
-            tabButtons.forEach(btn => {
-                const active = btn === button;
-                btn.classList.toggle("is-active", active);
-                btn.setAttribute("aria-selected", String(active));
-            });
-            Object.entries(panels).forEach(([key, panel]) => {
-                panel.hidden = key !== target;
-            });
-        });
-    });
-
-    // Keep port aligned when toggling TLS
-    $("mqtt-tls").addEventListener("change", event => {
-        const portInput = $("mqtt-port");
-        if (event.target.checked && portInput.value === "1883") {
-            portInput.value = "8883";
-        } else if (!event.target.checked && portInput.value === "8883") {
-            portInput.value = "1883";
-        }
-    });
-
-    // Initial load & polling
-    loadFirmware();
-    refresh().then(() => {
-        api("/api/session/6/status").then(status => {
-            if (status.config) {
-                $("mqtt-host").value = status.config.host || "127.0.0.1";
-                $("mqtt-port").value = status.config.port || 1883;
-                $("mqtt-topic").value = status.config.topic || "aipa/session06/+/logs";
-                $("mqtt-client-id").value = status.config.client_id || "";
-                $("mqtt-username").value = status.config.username || "";
-                $("mqtt-tls").checked = Boolean(status.config.use_tls);
-            }
-        }).catch(() => {});
-    });
-
-    pollTimer = setInterval(refresh, 2000);
-    window.addEventListener("beforeunload", () => {
-        if (pollTimer) clearInterval(pollTimer);
-    });
-})();
+// Live recording controls. Values come only from the backend.
+let liveActive=false, savedRuns=[], bridgeToken="", recordingBusy=false, actionError="";
+const phases={
+  disconnected:"Disconnected · waiting for data", connecting:"Opening serial port",
+  waiting_for_data:"Waiting for actual readings", receiving:"Receiving device input",
+  no_recent_data:"No recent data · last values shown", stopping:"Stopping…",
+  finished:"Recording stopped"
+};
+function mmss(seconds){
+  const n=Math.max(0,Number(seconds)||0);
+  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");
+}
+function liveNotice(text){
+  $("liveNotice").hidden=!text; $("liveNotice").textContent=text||"";
+}
+function updateSavedControls(){
+  $("cleanSaved").disabled=busy||liveActive||!$("savedRecording").value;
+  const id=$("savedRecording").value;
+  $("rawDownload").hidden=!id||id==="all"||liveActive;
+  if(id&&id!=="all") $("rawDownload").href="/api/session/6/recording/raw/"+id;
+}
+function updateSource(){
+  const serial=$("liveSource").value==="serial";
+  $("portWrap").hidden=!serial; $("baudWrap").hidden=!serial;
+  $("startRecording").disabled=liveActive||recordingBusy||(serial&&!$("livePort").value);
+}
+function renderLive(s, recordings){
+  liveActive=s.active;
+  $("liveStatus").textContent=phases[s.phase]||s.phase;
+  $("liveStatus").className="tag "+(s.phase==="receiving"?"live-ok":s.phase==="disconnected"?"live-bad":"");
+  $("liveTimer").textContent=mmss(s.elapsed_seconds)+" / "+mmss(s.duration_seconds);
+  $("recordedRows").textContent=s.rows_written;
+  $("malformedRows").textContent=s.malformed_rows;
+  tableRows("liveRows",s.latest,["sensor","time","value"],"Waiting for actual data.");
+  $("liveEvents").replaceChildren();
+  s.events.slice().reverse().forEach(e=>{
+    const p=node("p");p.append(node("strong",e.time+" · "),document.createTextNode(e.message));$("liveEvents").append(p);
+  });
+  if(!s.events.length) $("liveEvents").append(node("p","No recording events.","muted"));
+  liveNotice(actionError||s.last_error||s.stop_reason||"");
+  ["liveSource","livePort","liveBaud","liveFormat","liveDuration","refreshPorts"].forEach(id=>$(id).disabled=liveActive||recordingBusy);
+  $("stopRecording").disabled=!liveActive||recordingBusy;
+  if(!liveActive){bridgeToken="";$("bridgeInfo").hidden=true;}
+  if(recordings){
+    const previous=$("savedRecording").value;
+    savedRuns=recordings;
+    $("savedRecording").replaceChildren();
+    const eligible=recordings.filter(r=>r.state!=="recording");
+    if(eligible.length){
+      const all=node("option","All saved recordings");all.value="all";$("savedRecording").append(all);
+      eligible.forEach(r=>{
+        const opt=node("option",(r.started_at||r.run_id.slice(0,8))+" · "+r.state+" · "+r.files.length+" CSV");opt.value=r.run_id;$("savedRecording").append(opt);
+      });
+      $("savedRecording").value=eligible.some(r=>r.run_id===previous)||previous==="all"?previous:eligible[0].run_id;
+    }else{const opt=node("option","No saved recordings");opt.value="";$("savedRecording").append(opt);}
+  }
+  updateSavedControls();updateSource();
+}
+let polling=false;
+async function pollRecording(){
+  if(polling) return;polling=true;
+  try{const data=await api("/api/session/6/recording/status");renderLive(data.status,data.recordings);}
+  catch(e){$("liveStatus").textContent="Recorder unavailable";$("startRecording").disabled=true;liveNotice(e.message);}
+  finally{polling=false;}
+}
+async function scanPorts(){
+  actionError="";$("refreshPorts").disabled=true;
+  try{
+    const data=await api("/api/session/6/recording/ports");
+    const old=$("livePort").value;
+    $("livePort").replaceChildren();
+    const none=node("option",data.ports.length?"Choose a detected port":"No serial ports detected");none.value="";$("livePort").append(none);
+    data.ports.forEach(p=>{const o=node("option",p.device+" — "+p.description);o.value=p.device;$("livePort").append(o);});
+    if(data.ports.some(p=>p.device===old))$("livePort").value=old;
+    else if(data.ports.length===1)$("livePort").value=data.ports[0].device;
+  }catch(e){actionError=e.message;liveNotice(actionError);}
+  finally{$("refreshPorts").disabled=liveActive;updateSource();}
+}
+$("refreshPorts").addEventListener("click",scanPorts);
+$("liveSource").addEventListener("change",updateSource);
+$("livePort").addEventListener("change",updateSource);
+$("savedRecording").addEventListener("change",updateSavedControls);
+$("startRecording").addEventListener("click",async()=>{
+  if(recordingBusy||liveActive)return;
+  const minutes=Number($("liveDuration").value);
+  if(!Number.isInteger(minutes)||minutes<1||minutes>60){liveNotice("Choose a duration from 1 to 60 minutes.");return;}
+  actionError="";recordingBusy=true;updateSource();
+  try{
+    const data=await api("/api/session/6/recording/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      source:$("liveSource").value,port:$("livePort").value,baud:Number($("liveBaud").value),
+      wire_format:$("liveFormat").value,duration_seconds:minutes*60
+    })});
+    bridgeToken=data.bridge_token||"";
+    renderLive(data.status);
+    if(bridgeToken){$("bridgeToken").textContent=bridgeToken;$("bridgeInfo").hidden=false;}
+  }catch(e){actionError=e.message;liveNotice(actionError);}
+  finally{recordingBusy=false;updateSource();await pollRecording();}
+});
+$("stopRecording").addEventListener("click",async()=>{
+  if(recordingBusy)return;actionError="";recordingBusy=true;$("stopRecording").disabled=true;
+  try{const data=await api("/api/session/6/recording/stop",{method:"POST"});renderLive(data.status);}
+  catch(e){actionError=e.message;liveNotice(actionError);}
+  finally{recordingBusy=false;await pollRecording();}
+});
+updateSource();scanPorts();pollRecording();setInterval(pollRecording,1000);

@@ -1,287 +1,131 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#123044">
-    <title>AIPA | Session 06 - SenseFX MQTT &amp; Log Cleaner</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='session06.css') }}?v=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 06 | SenseFX Log Cleaner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='session06.css') }}">
+<script defer src="{{ url_for('static', filename='session06.js') }}"></script>
 </head>
 <body>
-    <header class="session-header">
-        <div class="header-copy">
-            <p class="brand">EDGEFX <span>·</span> AIPA PRACTICALS</p>
-            <p class="session-kicker">SESSION 06 <span>·</span> SENSEFX MQTT &amp; LOG CLEANER</p>
-            <h1>MQTT Data Stream &amp; Log Cleaner Studio</h1>
-            <p class="session-summary">Receive ESP32-S3 telemetry over MQTT, normalize dates, handle exceptions, and archive cleaned logs</p>
+<header class="topbar">
+  <a class="brand" href="/dashboard/">AIPA <span> / </span> Practical Lab</a>
+  <div class="topmeta">SenseFX <span class="dot"></span> Session 06</div>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <p class="eyebrow">PYTHON PROGRAMMING · LO2 · EXERCISE 47</p>
+      <h1>Sensor log cleaner</h1>
+      <p>Validate daily CSV logs, isolate bad records and combine clean readings in timestamp order.</p>
+    </div>
+    <span class="status" id="status">● Ready</span>
+  </section>
+  <div class="meta"><span>Station S1</span><span>14 hours</span><span>Evidence: log cleaner handling bad input</span></div>
+  <section class="panel live-panel">
+    <div class="section-head"><div><p class="eyebrow">RECORD FROM DEVICE</p><h2>Live SenseFX recording</h2></div><span class="tag" id="liveStatus">Disconnected · waiting for data</span></div>
+    <div class="live-grid">
+      <div>
+        <div class="live-fields">
+          <div><label for="liveSource">Input interface</label><select id="liveSource"><option value="serial">USB serial (Pi / PC)</option><option value="bridge">Existing local driver bridge</option></select></div>
+          <div id="portWrap"><label for="livePort">Detected serial port</label><div class="inline-fields"><select id="livePort"><option value="">No port selected</option></select><button id="refreshPorts" class="button outline" type="button">Scan</button></div></div>
+          <div id="baudWrap"><label for="liveBaud">Baud rate (confirm firmware)</label><select id="liveBaud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select></div>
+          <div><label for="liveFormat">Controller message format</label><select id="liveFormat"><option value="csv_timestamp">CSV: time, sensor, value</option><option value="csv_receive_time">CSV: sensor, value (Pi receive time)</option><option value="json_event">JSON: time, sensor_name, value</option><option value="json_readings">JSON: time, readings object</option></select></div>
+          <div><label for="liveDuration">Recording duration (minutes)</label><input id="liveDuration" type="number" min="1" max="60" step="1" value="60"></div>
         </div>
-        <div class="header-actions">
-            <span id="mqtt-pill" class="status-pill is-disconnected"><i></i> Disconnected</span>
-            <a class="back-link" href="/dashboard/">← Sessions</a>
+        <p class="small muted">Select the actual controller protocol. No simulated sensor readings are generated. USB port opening may reset some controllers; follow the approved lab setup.</p>
+        <div class="actions live-actions"><button id="startRecording" class="button primary">Start recording</button><button id="stopRecording" class="button outline" disabled>Stop recording</button></div>
+        <div class="notice" id="liveNotice" hidden></div>
+        <div class="notice" id="bridgeInfo" hidden><strong>Local driver endpoint</strong><p><code>/api/session/6/recording/ingest</code></p><p>Header: X-Recording-Token</p><code id="bridgeToken"></code><p>Pass actual controller messages from an existing Pi driver. See README. Token expires on stop.</p></div>
+      </div>
+      <div>
+        <div class="live-metrics"><div class="metric"><span>Elapsed / planned</span><strong id="liveTimer">00:00 / 60:00</strong></div><div class="metric"><span>Recorded rows</span><strong id="recordedRows">0</strong></div><div class="metric"><span>Malformed messages</span><strong id="malformedRows">0</strong></div></div>
+        <div class="section-head"><h3>Latest received values</h3><span class="small muted">Not yet validated</span></div>
+        <div class="table-wrap live-table"><table><thead><tr><th>Sensor</th><th>Time</th><th>Value</th></tr></thead><tbody id="liveRows"><tr><td colspan="3" class="empty">Waiting for actual data.</td></tr></tbody></table></div>
+        <div class="event-list" id="liveEvents"><p class="small muted">No recording events.</p></div>
+      </div>
+    </div>
+  </section>
+  <div class="layout">
+    <section class="panel setup">
+      <h2>Input logs</h2>
+      <p class="muted">Upload daily CSV files with <code>time, sensor_name, value</code>.</p>
+      <div class="drop" id="drop">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <strong>Choose CSV logs</strong>
+        <span class="muted small">Up to 100 files, 20 MiB combined</span>
+        <div class="actions">
+          <label class="button outline" for="files">Browse files</label>
+          <label class="button outline" for="folder">Choose folder</label>
         </div>
-    </header>
-
-    <main>
-        <section class="intro-card" aria-labelledby="intro-title">
-            <div>
-                <p class="eyebrow">ESP32-S3 → MQTT → SENSEFX CLEANER</p>
-                <h2 id="intro-title">Stream live sensor logs, then clean and archive them.</h2>
-                <p>Connect to your local Mosquitto broker to receive JSON readings from one or more ESP32-S3 boards. Incoming records are automatically validated, date-normalized to UTC ISO format, deduplicated, and separated into cleaned logs and exception records.</p>
-            </div>
-            <div class="topic-panel" aria-label="Default MQTT topics">
-                <span class="panel-label">MQTT TOPIC SCHEMA</span>
-                <code>Logs: aipa/session06/+/logs</code>
-                <code>LWT : aipa/session06/+/status</code>
-                <code>Cmd : aipa/session06/&lt;device_id&gt;/cmd</code>
-            </div>
-        </section>
-
-        <section id="paho-warning" class="alert-banner" hidden>
-            <strong>paho-mqtt is not installed.</strong> Run <code>python -m pip install -r requirements.txt</code> (or <code>pip install paho-mqtt</code>) and restart Flask to enable live broker connections. You can still use the simulator below to test the log cleaner.
-        </section>
-
-        <!-- MQTT BROKER CONNECTION -->
-        <section class="content-card" aria-labelledby="broker-title">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">01 / MQTT BROKER</p>
-                    <h2 id="broker-title">Broker connection</h2>
-                    <p>Point the dashboard to your Raspberry Pi or lab Mosquitto broker.</p>
-                </div>
-                <span id="broker-state-badge" class="data-badge">Idle</span>
-            </div>
-            <form id="mqtt-form" class="broker-form">
-                <label>Broker Host / IP
-                    <input id="mqtt-host" name="host" type="text" value="127.0.0.1" placeholder="192.168.1.50" required>
-                </label>
-                <label>Port
-                    <input id="mqtt-port" name="port" type="number" min="1" max="65535" value="1883" required>
-                </label>
-                <label>Subscribe Topic Filter
-                    <input id="mqtt-topic" name="topic" type="text" value="aipa/session06/+/logs" required>
-                </label>
-                <label>Client ID
-                    <input id="mqtt-client-id" name="client_id" type="text" placeholder="auto-generated">
-                </label>
-                <label>Username (optional)
-                    <input id="mqtt-username" name="username" type="text" autocomplete="off" placeholder="anonymous">
-                </label>
-                <label>Password (optional)
-                    <input id="mqtt-password" name="password" type="password" autocomplete="off" placeholder="optional">
-                </label>
-                <label class="checkbox-field">
-                    <input id="mqtt-tls" name="use_tls" type="checkbox">
-                    <span>Use TLS (port 8883)</span>
-                </label>
-                <div class="broker-actions">
-                    <button id="connect-btn" class="button button-primary" type="submit">Connect MQTT</button>
-                    <button id="disconnect-btn" class="button button-danger" type="button" disabled>Disconnect</button>
-                </div>
-            </form>
-            <p id="mqtt-status-msg" class="toolbar-status" role="status" aria-live="polite">Enter your broker details and click Connect MQTT, or test with the simulator below.</p>
-        </section>
-
-        <!-- METRICS -->
-        <section class="metrics-grid" aria-label="MQTT pipeline summary">
-            <article class="metric-card metric-blue">
-                <span>Received</span>
-                <strong id="metric-received">0</strong>
-                <small>total MQTT &amp; test packets</small>
-            </article>
-            <article class="metric-card metric-teal">
-                <span>Cleaned Logs</span>
-                <strong id="metric-cleaned">0</strong>
-                <small>validated &amp; normalized</small>
-            </article>
-            <article class="metric-card metric-coral">
-                <span>Exceptions</span>
-                <strong id="metric-exceptions">0</strong>
-                <small>malformed, bad date, range</small>
-            </article>
-            <article class="metric-card metric-amber">
-                <span>Duplicates</span>
-                <strong id="metric-duplicates">0</strong>
-                <small>flagged by device + seq</small>
-            </article>
-            <article class="metric-card metric-navy">
-                <span>ESP32-S3 Devices</span>
-                <strong id="metric-devices">0</strong>
-                <small>seen on topic / LWT</small>
-            </article>
-        </section>
-
-        <!-- CONNECTED DEVICES & COMMANDS -->
-        <section class="content-card" aria-labelledby="devices-title">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">02 / ESP32-S3 DEVICES</p>
-                    <h2 id="devices-title">Live nodes &amp; remote commands</h2>
-                    <p>Devices appear automatically when they publish logs or LWT status messages.</p>
-                </div>
-            </div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Device ID</th>
-                            <th>State</th>
-                            <th>Temp (°C)</th>
-                            <th>Humidity (%)</th>
-                            <th>Voltage (V)</th>
-                            <th>RSSI (dBm)</th>
-                            <th>Messages</th>
-                            <th>Last Seen (UTC)</th>
-                            <th>Firmware / IP</th>
-                        </tr>
-                    </thead>
-                    <tbody id="devices-rows">
-                        <tr><td colspan="9" class="empty-cell">No ESP32-S3 devices detected yet.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <form id="cmd-form" class="cmd-bar">
-                <label>Target Device ID
-                    <input id="cmd-device" type="text" value="esp32s3_01" placeholder="esp32s3_01" required>
-                </label>
-                <label>Interval (ms)
-                    <input id="cmd-interval" type="number" min="500" max="60000" step="500" value="3000">
-                </label>
-                <div class="cmd-buttons">
-                    <button class="button button-secondary" type="button" data-cmd="ping">Ping</button>
-                    <button class="button button-secondary" type="button" data-cmd="status">Request Status</button>
-                    <button class="button button-primary" type="button" data-cmd="set_interval">Set Interval</button>
-                    <button class="button button-danger" type="button" data-cmd="fault_test">Trigger Fault Test</button>
-                </div>
-            </form>
-            <p id="cmd-status" class="toolbar-status" role="status"></p>
-        </section>
-
-        <!-- SIMULATOR -->
-        <section class="content-card" aria-labelledby="sim-title">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">03 / TEST WITHOUT HARDWARE</p>
-                    <h2 id="sim-title">Simulate SenseFX log payloads</h2>
-                    <p>Inject sample records into the exact same MQTT cleaner pipeline to verify date normalization and exception handling.</p>
-                </div>
-            </div>
-            <div class="toolbar-main">
-                <button class="button button-primary" type="button" data-sim="valid">Send Valid Reading</button>
-                <button class="button button-secondary" type="button" data-sim="messy_date">Send Messy Date (DD/MM/YYYY)</button>
-                <button class="button button-secondary" type="button" data-sim="duplicate">Send Duplicate</button>
-                <button class="button button-danger" type="button" data-sim="invalid_date">Send Invalid Date</button>
-                <button class="button button-danger" type="button" data-sim="out_of_range">Send Out-of-Range Value</button>
-                <button class="button button-danger" type="button" data-sim="malformed">Send Malformed JSON</button>
-            </div>
-            <p id="sim-status" class="toolbar-status" role="status"></p>
-        </section>
-
-        <!-- LOG CLEANER & TABLES -->
-        <section class="content-card" aria-labelledby="logs-title">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">04 / CLEANER OUTPUT &amp; ARCHIVE</p>
-                    <h2 id="logs-title">Cleaned logs, raw stream &amp; exceptions</h2>
-                    <p>Save a date-partitioned archive to <code>logs/session06/YYYY-MM-DD/</code> or download directly.</p>
-                </div>
-                <div class="toolbar-actions">
-                    <button id="save-archive-btn" class="button button-primary" type="button">Clean &amp; Save Archive</button>
-                    <a class="button button-quiet" href="/api/session/6/export/csv">Export CSV</a>
-                    <a class="button button-quiet" href="/api/session/6/export/json">Export JSON</a>
-                    <a class="button button-quiet" href="/api/session/6/export/exceptions">Export Exceptions</a>
-                    <button id="clear-logs-btn" class="button button-danger" type="button">Clear Buffer</button>
-                </div>
-            </div>
-            <p id="archive-status" class="toolbar-status" role="status"></p>
-
-            <div class="tab-bar" role="tablist" aria-label="Log views">
-                <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-tab="cleaned">Cleaned Logs (<span id="tab-count-cleaned">0</span>)</button>
-                <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="raw">Raw MQTT Stream (<span id="tab-count-raw">0</span>)</button>
-                <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="exceptions">Exceptions &amp; Warnings (<span id="tab-count-exceptions">0</span>)</button>
-            </div>
-
-            <div id="panel-cleaned" class="tab-panel">
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Normalized Timestamp (UTC)</th>
-                                <th>Device</th>
-                                <th>Seq</th>
-                                <th>Temp (°C)</th>
-                                <th>Humidity (%)</th>
-                                <th>Voltage (V)</th>
-                                <th>RSSI</th>
-                                <th>Status</th>
-                                <th>Cleaning Notes</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cleaned-rows">
-                            <tr><td colspan="9" class="empty-cell">No cleaned records yet.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="panel-raw" class="tab-panel" hidden>
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Received (UTC)</th>
-                                <th>Source</th>
-                                <th>Topic</th>
-                                <th>Result</th>
-                                <th>Raw Payload</th>
-                            </tr>
-                        </thead>
-                        <tbody id="raw-rows">
-                            <tr><td colspan="5" class="empty-cell">No raw messages received yet.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="panel-exceptions" class="tab-panel" hidden>
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Received (UTC)</th>
-                                <th>Device</th>
-                                <th>Error Type</th>
-                                <th>Reason</th>
-                                <th>Raw Payload</th>
-                            </tr>
-                        </thead>
-                        <tbody id="exception-rows">
-                            <tr><td colspan="5" class="empty-cell">No exceptions recorded.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- ESP32-S3 FIRMWARE -->
-        <section class="content-card" aria-labelledby="fw-title">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">05 / ESP32-S3 FIRMWARE</p>
-                    <h2 id="fw-title">Ready-to-flash Arduino MQTT sketch</h2>
-                    <p>Flash <code>firmware/esp32s3_sensefx_mqtt/esp32s3_sensefx_mqtt.ino</code> with <strong>PubSubClient</strong> installed and <strong>USB CDC On Boot: Enabled</strong>.</p>
-                </div>
-                <div class="toolbar-actions">
-                    <button id="copy-fw-btn" class="button button-secondary" type="button">Copy Code</button>
-                    <a class="button button-primary" href="/api/session/6/firmware?download=1">Download .ino</a>
-                </div>
-            </div>
-            <p id="fw-status" class="toolbar-status" role="status"></p>
-            <pre id="fw-code" class="code-viewer">Loading ESP32-S3 firmware...</pre>
-        </section>
-    </main>
-
-    <footer>AIPA <span>·</span> SESSION 06 <span>·</span> SENSEFX MQTT &amp; ESP32-S3 PRACTICAL</footer>
-    <script src="{{ url_for('static', filename='session06.js') }}?v=1" defer></script>
+        <input id="files" type="file" accept=".csv,text/csv" multiple hidden>
+        <input id="folder" type="file" webkitdirectory multiple hidden>
+      </div>
+      <div id="fileList" class="file-list">No files selected.</div>
+      <h3>Validation settings</h3>
+      <label for="format">Timestamp format</label>
+      <select id="format">
+        <option value="standard">YYYY-MM-DD HH:MM:SS</option>
+        <option value="iso">YYYY-MM-DDTHH:MM:SS</option>
+        <option value="day_first">DD/MM/YYYY HH:MM:SS</option>
+        <option value="milliseconds">YYYY-MM-DD HH:MM:SS.sss</option>
+      </select>
+      <label for="ranges">Sensor ranges (optional JSON)</label>
+      <textarea id="ranges" rows="4" spellcheck="false" placeholder='{"Temperature": [minimum, maximum]}'>{}</textarea>
+      <p class="small muted">Use documented SenseFX limits. Unconfigured sensors are checked for finite numeric values only.</p>
+      <label for="interval">Expected interval per sensor (seconds, optional)</label>
+      <input id="interval" type="number" min="0.001" step="any" placeholder="Leave blank to skip gap analysis">
+      <button class="button primary full" id="run" disabled>Run log cleaner</button>
+      <h3>Clean recorded device logs</h3>
+      <label for="savedRecording">Saved recording</label>
+      <select id="savedRecording"><option value="">No recordings yet</option></select>
+      <button class="button soft full" id="cleanSaved" disabled>Clean saved recording</button>
+      <a class="button outline full" id="rawDownload" hidden>Download raw recording ZIP</a>
+      <p class="small muted">The cleaner processes saved logs after recording stops. Original files are never modified.</p>
+    </section>
+    <div class="results">
+      <section class="kpis" aria-label="Cleaning summary">
+        <div class="metric"><span>Rows read</span><strong id="read">—</strong></div>
+        <div class="metric"><span>Kept</span><strong class="good" id="kept">—</strong></div>
+        <div class="metric"><span>Rejected</span><strong class="bad" id="rejected">—</strong></div>
+        <div class="metric"><span>Data quality</span><strong id="quality">—</strong></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Validation results</h2><span class="tag" id="source">Awaiting input</span></div>
+        <div class="ratio" aria-label="Kept and rejected ratio"><div id="ratioKept"></div><div id="ratioRejected"></div></div>
+        <div class="legend"><span><i class="green"></i> Kept</span><span><i class="red"></i> Rejected</span></div>
+        <div id="errors" class="errors"><p class="muted">Run the cleaner to see rejection categories.</p></div>
+        <div class="notice" id="issues" hidden></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>File processing</h2><span class="muted small" id="fileCount"></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Source file</th><th>Read</th><th>Kept</th><th>Rejected</th></tr></thead><tbody id="fileRows"><tr><td colspan="4" class="empty">No run yet</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Record preview</h2><span class="small muted" id="rowCount"></span></div>
+        <div class="tabs" role="group" aria-label="Record type"><button class="tab active" id="cleanTab" aria-pressed="true">Cleaned</button><button class="tab" id="rejectTab" aria-pressed="false">Rejected</button></div>
+        <div class="table-wrap"><table><thead id="previewHead"></thead><tbody id="previewBody"><tr><td class="empty">No records to display.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Possible recording gaps</h2><span id="gapCount" class="tag">Not checked</span></div>
+        <p id="gapInfo" class="muted small">Set an expected sampling interval to detect long gaps in valid readings. Gaps are not proof of sensor disconnection.</p>
+        <div id="gapTable" class="table-wrap" hidden><table><thead><tr><th>Sensor</th><th>Previous</th><th>Next</th><th>Gap (s)</th></tr></thead><tbody id="gapRows"></tbody></table></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Exception test lab</h2><button id="tests" class="button outline">Run tests</button></div>
+        <p class="muted small">The same cleaner runs against three synthetic failure cases. Counts are read / kept / rejected.</p>
+        <div id="testResults" class="test-list">
+          <div>Empty file <span>Not run</span></div><div>Missing folder <span>Not run</span></div><div>Every row broken <span>Not run</span></div>
+        </div>
+      </section>
+      <section class="panel export">
+        <h2>Practical evidence</h2>
+        <p class="muted">Download actual run outputs and exception tests.</p>
+        <div class="download-list" id="downloads"><span class="muted">Run a cleaning job to enable downloads.</span></div>
+      </section>
+    </div>
+  </div>
+  <footer>Python practical · Session 06 · SenseFX</footer>
+</main>
 </body>
 </html>
