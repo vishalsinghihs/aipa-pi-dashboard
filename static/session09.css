@@ -1,0 +1,2 @@
+@import url("aipa_sessions_07_09.css");
+.upload-box{border:1px dashed #a5bdce;background:#f7fbfe;border-radius:8px;padding:12px}.source-list{max-height:200px;overflow:auto}.source-list label{display:flex;align-items:start;font-weight:500}.source-list label span{overflow-wrap:anywhere}.format-example{font-size:12px;overflow-wrap:anywhere}.tabbar{display:flex;gap:5px;border-bottom:1px solid var(--border);margin-bottom:10px}.tabbar button{border:0;border-radius:0;color:var(--muted)}.tabbar button.active{border-bottom:2px solid var(--accent);color:var(--accent)}

@@ -16,6 +16,9 @@ from services.exporter import export_bp
 from services.workstation import workstation_bp
 from services.session03 import spreadsheet_bp
 from services.session06 import session06_bp
+from services.session07 import session07_bp
+from services.session08 import session08_bp
+from services.session09 import session09_bp
 
 from services.dataset import (
     create_dataset,
@@ -49,6 +52,9 @@ app.register_blueprint(export_bp)
 app.register_blueprint(workstation_bp)
 app.register_blueprint(spreadsheet_bp)
 app.register_blueprint(session06_bp)
+app.register_blueprint(session07_bp)
+app.register_blueprint(session08_bp)
+app.register_blueprint(session09_bp)
 
 
 BASE_DIR = Path(__file__).resolve().parent

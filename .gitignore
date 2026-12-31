@@ -5,3 +5,8 @@ flask.log
 /models/*.pt
 datasets/session06/recordings/
 exports/session06/
+datasets/session07/
+exports/session07/
+exports/session08/
+exports/session09/
+session08.local.env

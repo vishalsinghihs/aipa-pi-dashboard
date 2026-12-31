@@ -1,0 +1,2 @@
+@import url("aipa_sessions_07_09.css");
+.transaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.transaction-grid .entity{background:#f7fafc;border:1px solid var(--border);border-radius:8px;padding:10px}.transaction-grid strong{display:block}.row-actions{display:flex;gap:5px}.row-actions button{padding:5px 9px;min-height:30px}.query-view{max-height:250px}.source-cell{font-size:11px;color:var(--muted)}@media(max-width:520px){.transaction-grid{grid-template-columns:1fr}}
