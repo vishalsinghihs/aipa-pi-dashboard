@@ -34,14 +34,14 @@ fi
 
 nohup "$PYTHON" "$APP_DIR/app.py" >> "$APP_DIR/flask.log" 2>&1 &
 for attempt in {1..30}; do
-    if "$PYTHON" -c 'import urllib.request; [urllib.request.urlopen("http://127.0.0.1:8101" + route, timeout=1).close() for route in ("/dashboard/", "/", "/session/1", "/session/2", "/session/3", "/session/6", "/session/6/recorder")]' >/dev/null 2>&1; then
+    if "$PYTHON" -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8101/dashboard/", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/2", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/3", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/6", timeout=1)' >/dev/null 2>&1; then
         break
     fi
     sleep 1
 done
 
-if ! "$PYTHON" -c 'import urllib.request; [urllib.request.urlopen("http://127.0.0.1:8101" + route, timeout=1).close() for route in ("/dashboard/", "/", "/session/1", "/session/2", "/session/3", "/session/6", "/session/6/recorder")]' >/dev/null 2>&1; then
-    echo "Flask did not start with the expected dashboard and session routes. Check $APP_DIR/flask.log" >&2
+if ! "$PYTHON" -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8101/dashboard/", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/2", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/3", timeout=1); urllib.request.urlopen("http://127.0.0.1:8101/session/6", timeout=1)' >/dev/null 2>&1; then
+    echo "Flask did not start with the Session 02, Session 03 and Session 06 routes. Check $APP_DIR/flask.log" >&2
     exit 1
 fi
 

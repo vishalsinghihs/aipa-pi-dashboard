@@ -11,7 +11,6 @@ let sessions = [];
 
 function openSession(session) {
   const sessionRoutes = {
-    1: '/session/1',
     2: '/',
     3: '/session/2',
     4: '/session/3',
