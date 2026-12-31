@@ -4,3 +4,4 @@ numpy
 pyserial
 pandas
 scikit-learn
+paho-mqtt>=1.6,<3

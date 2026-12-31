@@ -36,6 +36,12 @@ class CleanerTests(unittest.TestCase):
         self.assertEqual(r["cleaned"][0]["value"], 4.0)
         self.assertEqual(r["summary"]["rows_read"], 1)
 
+    def test_iso_utc_z_timestamp(self):
+        payload=b"time,sensor_name,value\n2026-12-30T10:00:00Z,temperature_c,31.4\n"
+        r=clean_files([("mqtt.csv",payload)],format_key="iso")
+        self.assertEqual(r["cleaned"][0]["time"],"2026-12-30 10:00:00")
+        self.assertEqual(r["summary"]["kept"],1)
+
     def test_header_only_empty_and_bad_utf8(self):
         r = clean_files([("header.csv", HEADER), ("bad.csv", HEADER+b"\xff\n")])
         self.assertEqual(r["summary"]["rows_read"], 1)

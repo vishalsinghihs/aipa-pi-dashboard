@@ -23,20 +23,21 @@
   </section>
   <div class="meta"><span>Station S1</span><span>14 hours</span><span>Evidence: log cleaner handling bad input</span></div>
   <section class="panel live-panel">
-    <div class="section-head"><div><p class="eyebrow">RECORD FROM DEVICE</p><h2>Live SenseFX recording</h2></div><span class="tag" id="liveStatus">Disconnected · waiting for data</span></div>
+    <div class="section-head"><div><p class="eyebrow">ESP32-S3 · MQTT</p><h2>Live SenseFX recording</h2></div><span class="tag" id="liveStatus">Disconnected · waiting for MQTT</span></div>
     <div class="live-grid">
       <div>
         <div class="live-fields">
-          <div><label for="liveSource">Input interface</label><select id="liveSource"><option value="serial">USB serial (Pi / PC)</option><option value="bridge">Existing local driver bridge</option></select></div>
-          <div id="portWrap"><label for="livePort">Detected serial port</label><div class="inline-fields"><select id="livePort"><option value="">No port selected</option></select><button id="refreshPorts" class="button outline" type="button">Scan</button></div></div>
-          <div id="baudWrap"><label for="liveBaud">Baud rate (confirm firmware)</label><select id="liveBaud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select></div>
-          <div><label for="liveFormat">Controller message format</label><select id="liveFormat"><option value="csv_timestamp">CSV: time, sensor, value</option><option value="csv_receive_time">CSV: sensor, value (Pi receive time)</option><option value="json_event">JSON: time, sensor_name, value</option><option value="json_readings">JSON: time, readings object</option></select></div>
+          <div><label for="mqttHost">MQTT broker host</label><input id="mqttHost" type="text" value="127.0.0.1" autocomplete="off" spellcheck="false"></div>
+          <div><label for="mqttPort">Broker port</label><input id="mqttPort" type="number" min="1" max="65535" value="1883"></div>
+          <div class="span2"><label for="mqttTopic">ESP32-S3 topic filter</label><input id="mqttTopic" type="text" value="aipa/session06/+/logs" autocomplete="off" spellcheck="false"></div>
+          <div><label for="mqttUsername">MQTT username (optional)</label><input id="mqttUsername" type="text" autocomplete="off"></div>
+          <div><label for="mqttPassword">MQTT password (optional)</label><input id="mqttPassword" type="password" autocomplete="new-password"></div>
+          <div><label for="liveFormat">Message format</label><select id="liveFormat"><option value="json_readings">JSON: timestamp and sensor fields</option><option value="json_event">JSON: time, sensor_name, value</option><option value="csv_timestamp">CSV: time, sensor, value</option><option value="csv_receive_time">CSV: sensor, value (Pi receive time)</option></select></div>
           <div><label for="liveDuration">Recording duration (minutes)</label><input id="liveDuration" type="number" min="1" max="60" step="1" value="60"></div>
         </div>
-        <p class="small muted">Select the actual controller protocol. No simulated sensor readings are generated. USB port opening may reset some controllers; follow the approved lab setup.</p>
+        <p class="small muted">The Raspberry Pi subscribes to this topic. Configure the ESP32-S3 to publish actual readings to the broker. No simulated sensor readings are generated.</p>
         <div class="actions live-actions"><button id="startRecording" class="button primary">Start recording</button><button id="stopRecording" class="button outline" disabled>Stop recording</button></div>
         <div class="notice" id="liveNotice" hidden></div>
-        <div class="notice" id="bridgeInfo" hidden><strong>Local driver endpoint</strong><p><code>/api/session/6/recording/ingest</code></p><p>Header: X-Recording-Token</p><code id="bridgeToken"></code><p>Pass actual controller messages from an existing Pi driver. See README. Token expires on stop.</p></div>
       </div>
       <div>
         <div class="live-metrics"><div class="metric"><span>Elapsed / planned</span><strong id="liveTimer">00:00 / 60:00</strong></div><div class="metric"><span>Recorded rows</span><strong id="recordedRows">0</strong></div><div class="metric"><span>Malformed messages</span><strong id="malformedRows">0</strong></div></div>
@@ -66,7 +67,7 @@
       <label for="format">Timestamp format</label>
       <select id="format">
         <option value="standard">YYYY-MM-DD HH:MM:SS</option>
-        <option value="iso">YYYY-MM-DDTHH:MM:SS</option>
+        <option value="iso">YYYY-MM-DDTHH:MM:SS (optional trailing Z)</option>
         <option value="day_first">DD/MM/YYYY HH:MM:SS</option>
         <option value="milliseconds">YYYY-MM-DD HH:MM:SS.sss</option>
       </select>

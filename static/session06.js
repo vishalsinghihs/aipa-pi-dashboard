@@ -142,14 +142,15 @@ $("tests").addEventListener("click",async()=>{
 renderPreview();
 
 
-// Live recording controls. Values come only from the backend.
-let liveActive=false, savedRuns=[], bridgeToken="", recordingBusy=false, actionError="";
+// Live SenseFX recording through the configured MQTT broker.
+let liveActive=false, recordingBusy=false, actionError="";
 const phases={
-  disconnected:"Disconnected · waiting for data", connecting:"Opening serial port",
-  waiting_for_data:"Waiting for actual readings", receiving:"Receiving device input",
+  disconnected:"Disconnected from MQTT broker", connecting:"Connecting to MQTT broker",
+  waiting_for_data:"Connected · waiting for ESP32-S3 readings", receiving:"Receiving MQTT readings",
   no_recent_data:"No recent data · last values shown", stopping:"Stopping…",
   finished:"Recording stopped"
 };
+const mqttFields=["mqttHost","mqttPort","mqttTopic","mqttUsername","mqttPassword","liveFormat","liveDuration"];
 function mmss(seconds){
   const n=Math.max(0,Number(seconds)||0);
   return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0");
@@ -162,11 +163,6 @@ function updateSavedControls(){
   const id=$("savedRecording").value;
   $("rawDownload").hidden=!id||id==="all"||liveActive;
   if(id&&id!=="all") $("rawDownload").href="/api/session/6/recording/raw/"+id;
-}
-function updateSource(){
-  const serial=$("liveSource").value==="serial";
-  $("portWrap").hidden=!serial; $("baudWrap").hidden=!serial;
-  $("startRecording").disabled=liveActive||recordingBusy||(serial&&!$("livePort").value);
 }
 function renderLive(s, recordings){
   liveActive=s.active;
@@ -182,12 +178,11 @@ function renderLive(s, recordings){
   });
   if(!s.events.length) $("liveEvents").append(node("p","No recording events.","muted"));
   liveNotice(actionError||s.last_error||s.stop_reason||"");
-  ["liveSource","livePort","liveBaud","liveFormat","liveDuration","refreshPorts"].forEach(id=>$(id).disabled=liveActive||recordingBusy);
+  mqttFields.forEach(id=>$(id).disabled=liveActive||recordingBusy);
+  $("startRecording").disabled=liveActive||recordingBusy;
   $("stopRecording").disabled=!liveActive||recordingBusy;
-  if(!liveActive){bridgeToken="";$("bridgeInfo").hidden=true;}
   if(recordings){
     const previous=$("savedRecording").value;
-    savedRuns=recordings;
     $("savedRecording").replaceChildren();
     const eligible=recordings.filter(r=>r.state!=="recording");
     if(eligible.length){
@@ -198,47 +193,32 @@ function renderLive(s, recordings){
       $("savedRecording").value=eligible.some(r=>r.run_id===previous)||previous==="all"?previous:eligible[0].run_id;
     }else{const opt=node("option","No saved recordings");opt.value="";$("savedRecording").append(opt);}
   }
-  updateSavedControls();updateSource();
+  updateSavedControls();
 }
 let polling=false;
 async function pollRecording(){
-  if(polling) return;polling=true;
+  if(polling)return;polling=true;
   try{const data=await api("/api/session/6/recording/status");renderLive(data.status,data.recordings);}
   catch(e){$("liveStatus").textContent="Recorder unavailable";$("startRecording").disabled=true;liveNotice(e.message);}
   finally{polling=false;}
 }
-async function scanPorts(){
-  actionError="";$("refreshPorts").disabled=true;
-  try{
-    const data=await api("/api/session/6/recording/ports");
-    const old=$("livePort").value;
-    $("livePort").replaceChildren();
-    const none=node("option",data.ports.length?"Choose a detected port":"No serial ports detected");none.value="";$("livePort").append(none);
-    data.ports.forEach(p=>{const o=node("option",p.device+" — "+p.description);o.value=p.device;$("livePort").append(o);});
-    if(data.ports.some(p=>p.device===old))$("livePort").value=old;
-    else if(data.ports.length===1)$("livePort").value=data.ports[0].device;
-  }catch(e){actionError=e.message;liveNotice(actionError);}
-  finally{$("refreshPorts").disabled=liveActive;updateSource();}
-}
-$("refreshPorts").addEventListener("click",scanPorts);
-$("liveSource").addEventListener("change",updateSource);
-$("livePort").addEventListener("change",updateSource);
 $("savedRecording").addEventListener("change",updateSavedControls);
 $("startRecording").addEventListener("click",async()=>{
   if(recordingBusy||liveActive)return;
-  const minutes=Number($("liveDuration").value);
+  const minutes=Number($("liveDuration").value), port=Number($("mqttPort").value);
   if(!Number.isInteger(minutes)||minutes<1||minutes>60){liveNotice("Choose a duration from 1 to 60 minutes.");return;}
-  actionError="";recordingBusy=true;updateSource();
+  if(!Number.isInteger(port)||port<1||port>65535){liveNotice("Enter a valid MQTT port.");return;}
+  actionError="";recordingBusy=true;$("startRecording").disabled=true;
   try{
     const data=await api("/api/session/6/recording/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      source:$("liveSource").value,port:$("livePort").value,baud:Number($("liveBaud").value),
+      source:"mqtt",mqtt_host:$("mqttHost").value.trim(),mqtt_port:port,mqtt_topic:$("mqttTopic").value.trim(),
+      mqtt_username:$("mqttUsername").value,mqtt_password:$("mqttPassword").value,
       wire_format:$("liveFormat").value,duration_seconds:minutes*60
     })});
-    bridgeToken=data.bridge_token||"";
+    $("mqttPassword").value="";
     renderLive(data.status);
-    if(bridgeToken){$("bridgeToken").textContent=bridgeToken;$("bridgeInfo").hidden=false;}
   }catch(e){actionError=e.message;liveNotice(actionError);}
-  finally{recordingBusy=false;updateSource();await pollRecording();}
+  finally{recordingBusy=false;await pollRecording();}
 });
 $("stopRecording").addEventListener("click",async()=>{
   if(recordingBusy)return;actionError="";recordingBusy=true;$("stopRecording").disabled=true;
@@ -246,4 +226,4 @@ $("stopRecording").addEventListener("click",async()=>{
   catch(e){actionError=e.message;liveNotice(actionError);}
   finally{recordingBusy=false;await pollRecording();}
 });
-updateSource();scanPorts();pollRecording();setInterval(pollRecording,1000);
+pollRecording();setInterval(pollRecording,1000);

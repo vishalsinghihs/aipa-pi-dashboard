@@ -2,6 +2,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from services.session06_recorder import Recorder, decode_line
 from services.session06_cleaner import clean_folder
@@ -33,6 +34,8 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(decode_line(b"time,sensor_name,value", "csv_timestamp",now),[])
         self.assertEqual(decode_line(b'{"time":"BAD","sensor":"X","value":null}',"json_event",now),[["BAD","X",""]])
         self.assertEqual(decode_line(b'{"readings":{"X":1,"Y":2}}',"json_readings",now),[[now,"X","1"],[now,"Y","2"]])
+        flat=b'{"device_id":"esp32s3_01","seq":1,"timestamp":"2026-12-30 10:00:00","temperature_c":31.4,"humidity_pct":55.2,"status":"OK"}'
+        self.assertEqual(decode_line(flat,"json_readings",now),[["2026-12-30 10:00:00","temperature_c","31.4"],["2026-12-30 10:00:00","humidity_pct","55.2"]])
         self.assertEqual(len(decode_line(b"bad","json_event",now)[0]),1)
 
     def test_no_inputs_no_rows_and_auto_stop(self):
@@ -60,6 +63,47 @@ class RecorderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rec.start("serial",port="/dev/tty-not-present")
         self.assertEqual(rec.snapshot()["rows_written"],0)
+
+    def test_mqtt_receives_real_format_payload_and_saves_csv(self):
+        clients=[]
+        class FakeMqttClient:
+            def __init__(self, client_id):
+                self.client_id=client_id
+                self.connected=False
+                self.subscriptions=[]
+                clients.append(self)
+            def username_pw_set(self, username, password=None):
+                self.credentials=(username,password)
+            def connect_async(self, host, port, keepalive):
+                self.connection=(host,port,keepalive)
+            def loop_start(self):
+                self.connected=True
+                self.on_connect(self,None,{},0,None)
+            def subscribe(self, topic, qos=0):
+                self.subscriptions.append((topic,qos))
+            def disconnect(self):
+                self.connected=False
+                self.on_disconnect(self,None,0)
+            def loop_stop(self):
+                pass
+
+        rec=self.make(mqtt_client_factory=FakeMqttClient)
+        state,_=rec.start("mqtt",mqtt_host="127.0.0.1",mqtt_port=1883,
+                          mqtt_topic="aipa/session06/+/logs",wire_format="json_readings")
+        self.assertTrue(wait_until(lambda: bool(clients) and bool(clients[0].subscriptions)))
+        client=clients[0]
+        self.assertEqual(client.subscriptions,[("aipa/session06/+/logs",0)])
+        payload=b'{"timestamp":"2026-12-30 10:00:00","readings":{"temperature_c":23.5}}'
+        client.on_message(client,None,SimpleNamespace(payload=payload))
+        self.assertEqual(rec.snapshot()["rows_written"],1)
+        rec.stop()
+        report=clean_folder(self.root/state["run_id"])["summary"]
+        self.assertEqual((report["kept"],report["rejected"]),(1,0))
+
+    def test_invalid_mqtt_topic_is_rejected(self):
+        rec=self.make(mqtt_client_factory=lambda client_id:None)
+        with self.assertRaises(ValueError):
+            rec.start("mqtt",mqtt_topic="aipa/+/bad/#/logs")
 
     def test_actual_serial_transport_pseudo_terminal(self):
         # Host pseudo-terminal tests real pyserial read behavior, not actual SenseFX hardware.

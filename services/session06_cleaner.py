@@ -79,6 +79,10 @@ def _parse_row(cells, order, fmt, ranges):
                                           (stamp, sensor, raw_value)) if not v]
         raise RowError("missing_value", "Missing " + ", ".join(missing))
     try:
+        # ESP32 MQTT telemetry commonly appends Z to an ISO UTC timestamp.
+        # Keep its clock value while using the cleaner's existing naive datetime output.
+        if fmt == FORMATS["iso"] and stamp.endswith("Z"):
+            stamp = stamp[:-1]
         when = datetime.strptime(stamp, fmt)
     except ValueError as exc:
         raise RowError("invalid_timestamp", "Timestamp does not match selected format or is invalid") from exc

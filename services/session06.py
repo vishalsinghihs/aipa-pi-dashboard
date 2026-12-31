@@ -135,6 +135,11 @@ def recording_start():
             source=data.get("source", "serial"), port=data.get("port", ""),
             baud=data.get("baud", 115200), wire_format=data.get("wire_format", "csv_timestamp"),
             duration_seconds=data.get("duration_seconds", 3600),
+            mqtt_host=data.get("mqtt_host", "127.0.0.1"),
+            mqtt_port=data.get("mqtt_port", 1883),
+            mqtt_topic=data.get("mqtt_topic", "aipa/session06/+/logs"),
+            mqtt_username=data.get("mqtt_username", ""),
+            mqtt_password=data.get("mqtt_password", ""),
         )
         return jsonify(success=True, status=state, bridge_token=token)
     except (ValueError, TypeError, OverflowError) as error:

@@ -4,7 +4,7 @@
   {"number":3,"title":"Set up an AI workstation: software, drivers, storage devices","description":"Prepare the workstation with AI software, drivers and storage, then check the related kit firmware.","kit":"VisionFX + SenseFX + LineFX (firmware)"},
   {"number":4,"title":"Spreadsheets for data: functions, validation, pivot tables, printing","description":"Use production logs exported from the LineFX line to review counts, rejects and cycle times.","kit":"LineFX"},
   {"number":5,"title":"Solve problems with built-in modules","description":"Use built-in modules to read live part counts and line status from the LineFX controller over USB serial.","kit":"LineFX"},
-  {"number":6,"title":"Files, folders, dates and exceptions: a log-file cleaner","description":"Record actual SenseFX readings through the confirmed USB serial format or local driver bridge, then validate and clean the saved logs.","kit":"SenseFX"},
+  {"number":6,"title":"Files, folders, dates and exceptions: a log-file cleaner","description":"Record actual SenseFX readings from the ESP32-S3 over MQTT, then validate and clean the saved logs.","kit":"SenseFX"},
   {"number":7,"title":"Create a database, design tables, apply integrity rules","description":"Create a SenseFX database, design its tables and apply data integrity rules.","kit":"SenseFX"},
   {"number":8,"title":"Select, insert, update, delete; transactions","description":"Insert live LineFX inspection results into MySQL as transactions and verify the saved records.","kit":"LineFX"},
   {"number":9,"title":"Structured and unstructured data: integrate and clean","description":"Practice integrating and cleaning structured and unstructured data with SenseFX.","kit":"SenseFX"},
