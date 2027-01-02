@@ -16,6 +16,9 @@ from services.exporter import export_bp
 from services.workstation import workstation_bp
 from services.session03 import spreadsheet_bp
 from services.session06 import session06_bp
+from services.session13 import session13_bp
+from services.session14 import session14_bp
+from services.session15 import session15_bp
 from services.session10 import session10_bp
 from services.session07 import session07_bp
 from services.session08 import session08_bp
@@ -53,6 +56,9 @@ app.register_blueprint(export_bp)
 app.register_blueprint(workstation_bp)
 app.register_blueprint(spreadsheet_bp)
 app.register_blueprint(session06_bp)
+app.register_blueprint(session13_bp)
+app.register_blueprint(session14_bp)
+app.register_blueprint(session15_bp)
 app.register_blueprint(session10_bp)
 app.register_blueprint(session07_bp)
 app.register_blueprint(session08_bp)

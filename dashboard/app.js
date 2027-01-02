@@ -19,7 +19,10 @@ function openSession(session) {
     7: '/session/7',
     8: '/session/8',
     9: '/session/9',
-    10: '/session/10'
+    10: '/session/10',
+    13: '/session/13',
+    14: '/session/14',
+    15: '/session/15'
   };
 
   if (sessionRoutes[session.number]) {
