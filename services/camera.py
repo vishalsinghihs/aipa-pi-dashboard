@@ -8,9 +8,25 @@ class CameraService:
     def __init__(self):
         self.camera = None
         self.lock = threading.Lock()
+        self._session10_owner = None
+
+    # Session 10 exclusive camera lease
+    def reserve_session10(self, owner):
+        with self.lock:
+            if self._session10_owner is not None or (self.camera is not None and self.camera.isOpened()):
+                return False
+            self._session10_owner = owner
+            return True
+
+    def release_session10(self, owner):
+        with self.lock:
+            if self._session10_owner is owner:
+                self._session10_owner = None
 
     def start(self, camera_index=0):
         with self.lock:
+            if self._session10_owner is not None:
+                return False
             if self.camera is not None:
                 if self.camera.isOpened():
                     return True
