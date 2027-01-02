@@ -1,7 +1,6 @@
-"""The ITI Session 11/12 Session 10 TFLite box classifier, adapted per tracked box."""
+"""The shared ITI TFLite classifier used to label boxes Perfect or Damaged."""
 from __future__ import annotations
 import hashlib
-import io
 import threading
 from pathlib import Path
 from time import perf_counter
@@ -12,18 +11,18 @@ ROOT=Path(__file__).resolve().parent.parent
 MODEL_SHA256='1cc3d74555de12d07beeb362012fb999265ec85264f7e6ed60b758586eb86b29'
 
 class BoxClassifier:
-    """Same 48x36 RGB FP32 model and 0.80 class threshold as ITI Session 11."""
+    """Same 48x36 RGB FP32 model and 0.80 class threshold used in ITI box inspection."""
     def __init__(self, model_path=None):
         self.path=Path(model_path) if model_path else ROOT/'models'/'session10_box_model.tflite'
         self.lock=threading.RLock();self.interpreter=None;self.inp=None;self.out=None
-        self.digest=None;self.runtime=None;self.status='Session 11 box model not loaded.'
+        self.digest=None;self.runtime=None;self.status='Shared ITI box model not loaded.'
     def info(self):
         return dict(ready=self.interpreter is not None,status=self.status,path=self.path.name,
                     sha256=self.digest,classes=['Damaged','Perfect'],threshold=.80,runtime=self.runtime)
     @property
     def ready(self):return self.interpreter is not None
     def load(self, approved=False, interpreter_type=None):
-        if not approved:raise ValueError('Confirm loading the included ITI Session 11 box model.')
+        if not approved:raise ValueError('Confirm loading the included ITI box model.')
         if self.interpreter is not None:return self.info()
         if not self.path.is_file():raise ValueError(f'Included TFLite model is missing: {self.path}')
         digest=hashlib.sha256(self.path.read_bytes()).hexdigest()
@@ -53,7 +52,7 @@ class BoxClassifier:
         except ValueError:raise
         except Exception as exc:raise ValueError(f'Could not load the included TFLite model ({type(exc).__name__}).') from exc
         self.inp,self.out,self.interpreter=ins[0],outs[0],it;self.digest=digest;self.runtime=runtime
-        self.status='ITI Session 11/12 model loaded · Perfect/Damaged · confidence threshold 80%.'
+        self.status='ITI box model loaded · Perfect/Damaged.'
         return self.info()
     def score(self,pixels):
         with self.lock:
@@ -64,23 +63,19 @@ class BoxClassifier:
             scores=self.interpreter.get_tensor(self.out['index'])[0]
             if (not np.all(np.isfinite(scores)) or np.any(scores<0) or np.any(scores>1)
                     or not np.isclose(scores.sum(),1,atol=.001)):
-                raise ValueError('Session 11 model returned invalid class scores.')
+                raise ValueError('Box model returned invalid class scores.')
             return float(scores[1]),ms
     def classify(self,frame,d):
-        if self.interpreter is None:return ('UNKNOWN','Load the included ITI Session 11 model first',None)
+        if self.interpreter is None:return ('UNKNOWN','Load the included ITI box model first',None)
         if d.get('ambiguous'):return ('UNKNOWN','Overlapping or ambiguous box',None)
         try:
-            ok,buf=cv2.imencode('.jpg',frame,[cv2.IMWRITE_JPEG_QUALITY,92])
-            if not ok:return ('UNKNOWN','Could not prepare camera image',None)
-            from PIL import Image,ImageOps
-            with Image.open(io.BytesIO(buf.tobytes())) as im:
-                rgb=ImageOps.exif_transpose(im).convert('RGB')
-                fitted=ImageOps.fit(rgb,(48,36),method=Image.Resampling.BILINEAR)
-                pixels=np.asarray(fitted,dtype=np.float32)
+            rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)
+            fitted=cv2.resize(rgb,(48,36),interpolation=cv2.INTER_LINEAR)
+            pixels=np.asarray(fitted,dtype=np.float32)
             perfect_score,ms=self.score(pixels)
             confidence=max(perfect_score,1-perfect_score)
             label='UNKNOWN' if confidence<.80 else ('PERFECT' if perfect_score>=.5 else 'DAMAGED')
-            reason=f'ITI Session 11 · perfect score {perfect_score:.3f} · {ms:.1f} ms'
+            reason=f'Perfect score {perfect_score:.3f} · {ms:.1f} ms'
             return label,reason,confidence
         except Exception as exc:
             return ('UNKNOWN',f'ITI box inference failed ({type(exc).__name__})',None)
